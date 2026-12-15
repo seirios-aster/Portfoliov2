@@ -1,3 +1,4 @@
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Component, Suspense, lazy, useState } from "react";
 
 const Scene = lazy(() => import("../three/Scene"));
@@ -25,6 +26,28 @@ class SceneBoundary extends Component {
   }
 }
 
+// Large soft colour glows that drift slowly and move at different speeds as you scroll.
+const ORBS = [
+  { cls: "bg-orb-1", shift: "-14vh" },
+  { cls: "bg-orb-2", shift: "-26vh" },
+  { cls: "bg-orb-3", shift: "-38vh" },
+];
+
+const Orb = ({ cls, shift, progress, reduce }) => {
+  const y = useTransform(progress, [0, 1], ["0vh", reduce ? "0vh" : shift]);
+  return (
+    <motion.div className={`bg-orb ${cls}`} style={{ y }}>
+      <span />
+    </motion.div>
+  );
+};
+
+const Orbs = () => {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  return ORBS.map((o) => <Orb key={o.cls} {...o} progress={scrollYProgress} reduce={reduce} />);
+};
+
 const Background = () => {
   const [webgl] = useState(hasWebGL);
   const [ready, setReady] = useState(false);
@@ -32,6 +55,7 @@ const Background = () => {
   return (
     <div aria-hidden='true' className='pointer-events-none fixed inset-0 z-0 overflow-hidden'>
       <div className='bg-aurora absolute inset-0' />
+      <Orbs />
       <div className={`css-blob transition-opacity duration-1000 ${ready ? "opacity-0" : "opacity-100"}`} />
       {webgl && (
         <SceneBoundary>
