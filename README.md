@@ -1,6 +1,6 @@
 # Richard Puig – Portfolio
 
-A scroll-driven portfolio built with React, Rust/WebAssembly, Framer Motion and Tailwind CSS. Three.js is available as an alternate background.
+A scroll-driven portfolio built with React, Three.js, Rust/WebAssembly, Framer Motion and Tailwind CSS.
 
 Live: https://portfoliov2-nu-olive.vercel.app/
 
@@ -11,11 +11,15 @@ npm install
 npm run dev
 ```
 
-## Compare backgrounds on a phone
+## Adaptive backgrounds
 
-The regular URL uses Rust and hides the test controls. Open `/?renderer=rust` or `/?renderer=three` and use the bottom-left link to switch. Each switch reloads the page at the top. Scroll through the same sections in both modes. The counter shows browser animation callbacks per second (rAF/s). It measures page responsiveness only indirectly. It cannot measure displayed frames or touch latency. A CSS label means the requested renderer failed to load.
+The regular URL loads one scene based on browser capabilities. A viewport at least 1024 CSS pixels wide and a primary pointer with fine precision and hover support qualify for the Three.js planet, rings, moons and stars. Reduced motion, Data Saver, four or fewer logical processors, or 4 GB or less of reported device memory select Rust instead. Browsers that omit hardware information can still qualify for Three.js. Resizing the viewport or changing input capabilities can switch the scene without a reload.
 
-Rust draws a 192 × 192 RGBA image in WebAssembly at up to 30 frames per second. The browser positions and scales it over the CSS background. This skips the WebGL scene, glass shapes and dust, so results compare two different visual workloads. Reduced motion freezes the Rust image.
+Rust draws a 192 × 192 planet in WebAssembly at up to 30 frames per second. CSS adds the rings. Reduced motion freezes the planet. If WebGL fails, the site falls back to Rust. If Rust also fails, a static CSS gradient remains visible.
+
+To compare the scenes on the same device, open `/?renderer=rust` or `/?renderer=three` and use the bottom-left link to switch. Each switch reloads the page at the top. Scroll through the same sections in both modes. The counter shows browser animation callbacks per second (rAF/s). It measures page responsiveness only indirectly. It cannot measure displayed frames or touch latency.
+
+## Rebuild the Rust module
 
 The compiled `src/rust/blob.wasm` ships with the source so the Vite and Vercel builds can run without Rust. After editing `src/rust/blob.rs`, use Rust 1.90.0 with rustup to test and regenerate the module, then include both files in your change.
 
@@ -29,13 +33,12 @@ npm run build
 
 ## Where things live
 
-- `src/constants/index.js`: all content (profile, experience, skills, projects). Edit this to update the site.
-- `src/rust/RustScene.jsx` and `src/three/Scene.jsx`: the default Rust background and the alternate Three.js scene. Both use `KEYS` in `src/lib/sceneKeys.js` for the blob's position, size and colour in each section.
+- Edit `src/constants/index.js` to update the profile, work history, skills and projects.
+- `src/lib/experience.js` counts completed years from May 2022 for the page and Bu. The anniversary falls on May 1 in Manila. Run `node --test` to check the rollover.
+- `src/components/Background.jsx` selects between `src/rust/RustScene.jsx` and `src/three/Scene.jsx`. Both use `src/lib/sceneKeys.js` for the planet's position, size and colour in each section.
 - `src/components/`: one file per section (Hero, About, Experience, Skills, Projects, Contact) plus shared pieces.
 - `src/lib/scroll.js`: smooth-scroll helpers and the scroll/pointer state the 3D scene reads every frame.
 - `public/Richard-Puig-CV.pdf`: the CV served by the "Download CV" buttons.
-
-The selected renderer is lazy-loaded so text paints first. Visitors with `prefers-reduced-motion` get no smooth scrolling and a calmer scene. A CSS gradient stays visible if the renderer is unavailable.
 
 ## Contact form
 

@@ -13,7 +13,7 @@
 //   ASK_BU_ALLOWED_ORIGINS     optional, comma-separated extra origins allowed to call this.
 import Anthropic from "@anthropic-ai/sdk";
 
-import { SYSTEM_PROMPT } from "./_knowledge.js";
+import { getSystemPrompt } from "./_knowledge.js";
 import { checkRateLimit } from "./_rateLimit.js";
 
 const MODEL = process.env.ASK_BU_MODEL || "claude-sonnet-5-5";
@@ -120,7 +120,7 @@ export default async function handler(req, res) {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "low" },
-    system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+    system: [{ type: "text", text: getSystemPrompt(), cache_control: { type: "ephemeral" } }],
     messages,
   });
   stream.on("error", () => {}); // handled by finalMessage() below

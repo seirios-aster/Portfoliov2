@@ -22,7 +22,10 @@ import {
   react,
   typescript,
 } from "../assets/icons";
+import { getExperienceYears } from "../lib/experience.js";
 import { placeholderIcon } from "./placeholderIcon";
+
+export const experienceYears = getExperienceYears();
 
 export const profile = {
   firstName: "Richard",
@@ -35,7 +38,7 @@ export const profile = {
   github: "https://github.com/seirios-aster",
   linkedin: "https://www.linkedin.com/in/richard-puig-732601227",
   summary:
-    "Full-stack software engineer with 4+ years of experience building web applications and APIs on .NET Core, Angular and SQL Server. Comfortable owning features end to end, from database and API to UI. Strong in Clean Architecture, CQRS, microservices and CI/CD. Uses AI tools in everyday development to speed up coding, debugging and testing, while keeping design decisions and quality checks in human hands.",
+    `Full-stack software engineer with ${experienceYears} years of experience building web applications and APIs on .NET Core, Angular and SQL Server. Comfortable owning features end to end, from database and API to UI. Strong in Clean Architecture, CQRS, microservices and CI/CD. Uses AI tools in everyday development to speed up coding, debugging and testing, while keeping design decisions and quality checks in human hands.`,
 };
 
 
@@ -166,9 +169,9 @@ export const skillGroups = [
 export const allSkills = skillGroups.flatMap((g) => g.items);
 
 export const stats = [
-  { value: 4, suffix: "+", label: "Years shipping to production" },
-  { value: 4, suffix: "", label: "Companies, in the US and the Philippines" },
-  { value: allSkills.length, suffix: "", label: "Languages, frameworks and tools" },
+  { value: experienceYears, label: "Years shipping to production" },
+  { value: 4, label: "Companies, in the US and the Philippines" },
+  { value: allSkills.length, label: "Languages, frameworks and tools" },
 ];
 
 export const projects = [
@@ -233,8 +236,8 @@ export const projects = [
     name: "This portfolio",
     kicker: "Scroll-driven 3D site",
     description:
-      "A React site with a persistent three.js scene that reacts to scrolling and the mouse, motion-driven sections and a light build that stays smooth on phones.",
-    tags: ["React", "three.js", "Framer Motion"],
+      "A React portfolio with a Three.js planet that responds to your mouse and scrolling. On phones, Rust draws a smaller version using WebAssembly.",
+    tags: ["React", "Three.js", "Rust", "WebAssembly"],
     accent: ["#22d3ee", "#a78bfa"],
     monogram: "RP",
     link: "https://github.com/seirios-aster/Portfoliov2",

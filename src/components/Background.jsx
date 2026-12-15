@@ -1,21 +1,22 @@
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { Component, Suspense, lazy, useCallback, useState } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useState } from "react";
 
 import RendererComparison from "./RendererComparison";
 
 const RustScene = lazy(() => import("../rust/RustScene"));
 const ThreeScene = lazy(() => import("../three/Scene"));
 
-const hasWebGL = () => {
-  try {
-    const c = document.createElement("canvas");
-    return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
-  } catch {
-    return false;
-  }
-};
+// Use input capabilities as well as width so a landscape phone or large
+// touch-only tablet doesn't download the desktop scene. Unknown RAM is fine.
+const desktop = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+const requested = new URLSearchParams(window.location.search).get("renderer");
+const comparing = requested === "rust" || requested === "three";
 
-// A failed lazy import or render leaves the CSS background in place.
+function chooseRenderer() {
+  if (comparing) return requested;
+  const limited = navigator.connection?.saveData || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
+  return desktop.matches && !limited ? "three" : "rust";
+}
+
 class SceneBoundary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -29,52 +30,23 @@ class SceneBoundary extends Component {
   }
 }
 
-// Large soft colour glows that drift slowly and move at different speeds as you scroll.
-const ORBS = [
-  { cls: "bg-orb-1", shift: "-14vh" },
-  { cls: "bg-orb-2", shift: "-26vh" },
-  { cls: "bg-orb-3", shift: "-38vh" },
-];
-
-const Orb = ({ cls, shift, progress, reduce }) => {
-  const y = useTransform(progress, [0, 1], ["0vh", reduce ? "0vh" : shift]);
-  return (
-    <motion.div className={`bg-orb ${cls}`} style={{ y }}>
-      <span />
-    </motion.div>
-  );
-};
-
-const Orbs = () => {
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  return ORBS.map((o) => <Orb key={o.cls} {...o} progress={scrollYProgress} reduce={reduce} />);
-};
-
-const Background = () => {
-  const [renderer] = useState(() => new URLSearchParams(window.location.search).get("renderer"));
-  const rust = renderer !== "three";
-  const Scene = rust ? RustScene : ThreeScene;
-  const [failed, setFailed] = useState(() => !rust && !hasWebGL());
+function Backdrop({ renderer, onFailure }) {
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
-  const onFailure = useCallback((error) => {
-    console.warn("Background renderer unavailable", error);
-    setFailed(true);
-  }, []);
-  const status = failed ? "CSS" : !ready ? "Loading" : rust ? "Rust" : "Three.js";
+  const rust = renderer === "rust";
+  const Scene = rust ? RustScene : ThreeScene;
+  const status = renderer === "css" ? "CSS" : !ready ? "Loading" : rust ? "Rust" : "Three.js";
 
   return (
     <>
-      {(renderer === "rust" || renderer === "three") && <RendererComparison rust={rust} status={status} />}
-      <div aria-hidden='true' className='pointer-events-none fixed inset-0 z-0 overflow-hidden'>
+      {comparing && <RendererComparison rust={requested === "rust"} status={status} />}
+      <div aria-hidden='true' data-renderer={renderer} className='pointer-events-none fixed inset-0 z-0 overflow-hidden'>
         <div className='bg-aurora absolute inset-0' />
-        <Orbs />
-        {(!ready || failed) && <div className='css-blob' />}
-        {!failed && (
+        {!ready && <div className='css-blob' />}
+        {renderer !== "css" && (
           <SceneBoundary onFailure={onFailure}>
             <Suspense fallback={null}>
-              <div className={`absolute inset-0 transition-opacity duration-[1500ms] ${ready ? "opacity-100" : "opacity-0"}`}>
+              <div className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}>
                 <Scene onReady={onReady} onFailure={onFailure} />
               </div>
             </Suspense>
@@ -85,6 +57,28 @@ const Background = () => {
       </div>
     </>
   );
-};
+}
 
-export default Background;
+export default function Background() {
+  const [preferred, setPreferred] = useState(chooseRenderer);
+  const [fallback, setFallback] = useState(null);
+  const renderer = fallback ?? preferred;
+
+  useEffect(() => {
+    if (comparing) return;
+    const update = () => setPreferred(chooseRenderer());
+    desktop.addEventListener("change", update);
+    navigator.connection?.addEventListener("change", update);
+    return () => {
+      desktop.removeEventListener("change", update);
+      navigator.connection?.removeEventListener("change", update);
+    };
+  }, []);
+
+  const onFailure = useCallback((err) => {
+    console.warn("Background renderer unavailable", err);
+    setFallback(renderer === "three" ? "rust" : "css");
+  }, [renderer]);
+
+  return <Backdrop key={renderer} renderer={renderer} onFailure={onFailure} />;
+}

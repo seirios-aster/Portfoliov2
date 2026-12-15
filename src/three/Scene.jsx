@@ -1,245 +1,158 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer, MeshDistortMaterial, PerformanceMonitor } from "@react-three/drei";
+import { PerformanceMonitor } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-import { C, KEYS } from "../lib/sceneKeys";
+import { KEYS, sampleScene } from "../lib/sceneKeys";
 import { pointer, prefersReducedMotion, scrollState } from "../lib/scroll";
-import { makeDust, makeGeometries, makeGlass, makeGlowTexture } from "./materials";
+import { halo, makeNoise, planet, rings, starFragment, starVertex, vertex } from "./materials";
 
-const smooth = (t) => t * t * (3 - 2 * t);
-const tmpA = new THREE.Color();
-const tmpB = new THREE.Color();
-const damp = THREE.MathUtils.damp;
+const { damp } = THREE.MathUtils;
 
-const sample = (mobile) => {
-  const f = scrollState.section;
-  const i = Math.min(KEYS.length - 1, Math.floor(f));
-  const j = Math.min(KEYS.length - 1, i + 1);
-  const t = smooth(f - i);
-  const a = KEYS[i];
-  const b = KEYS[j];
-  const lerp = (k) => a[k] + (b[k] - a[k]) * t;
-  tmpA.set(a.color).lerp(tmpB.set(b.color), t);
-  return {
-    x: lerp("x") * (mobile ? 0.3 : 1),
-    y: lerp("y") + (mobile && f < 1 ? -0.16 : 0),
-    s: lerp("s") * (mobile ? 0.9 : 1),
-    distort: lerp("distort"),
-    color: tmpA,
-  };
-};
+function Starfield({ ratio, reduced }) {
+  const stars = useRef();
+  const { width, height } = useThree((s) => s.size);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uRatio: { value: 1 } }), []);
+  const count = 1400;
+  const [positions, seeds] = useMemo(() => {
+    const xyz = new Float32Array(count * 3);
+    const seeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      xyz[3 * i] = Math.random() - 0.5;
+      xyz[3 * i + 1] = Math.random() - 0.5;
+      seeds[i] = Math.random();
+    }
+    return [xyz, seeds];
+  }, []);
 
-// The big glossy blob that travels between sections, with a soft glow behind it.
-const Blob = ({ reduced, low }) => {
-  const group = useRef();
-  const mesh = useRef();
-  const mat = useRef();
-  const halo = useRef();
-  const glow = useMemo(makeGlowTexture, []);
-  const { viewport } = useThree();
-  const mobile = viewport.aspect < 0.8;
-  const unit = Math.min(viewport.width, viewport.height) * 0.36;
-
-  useEffect(() => () => glow.dispose(), [glow]);
-
-  useFrame((state, dt) => {
-    const k = sample(mobile);
-    const g = group.current;
-    g.position.x = damp(g.position.x, k.x * viewport.width + pointer.x * 0.25, 3, dt);
-    g.position.y = damp(g.position.y, k.y * viewport.height + pointer.y * 0.18, 3, dt);
-    const s = damp(g.scale.x, k.s * unit, 3, dt);
-    g.scale.setScalar(s);
-    g.rotation.y = damp(g.rotation.y, pointer.x * 0.6 + scrollState.progress * Math.PI * 2, 2.5, dt);
-    g.rotation.x = damp(g.rotation.x, -pointer.y * 0.4 + scrollState.progress * Math.PI, 2.5, dt);
-    if (!reduced) mesh.current.rotation.z += dt * 0.06;
-    mat.current.color.lerp(k.color, 1 - Math.exp(-3 * dt));
-    mat.current.distort = damp(mat.current.distort, reduced ? 0.22 : k.distort, 2, dt);
-
-    const h = halo.current;
-    h.position.set(g.position.x, g.position.y, -1.4);
-    h.scale.setScalar(s * 3.4);
-    h.material.color.copy(mat.current.color);
-    h.material.opacity = 0.32 + (reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.6) * 0.04);
+  useFrame(({ clock }, dt) => {
+    uniforms.uRatio.value = ratio;
+    if (reduced) return;
+    uniforms.uTime.value = clock.elapsedTime;
+    const p = stars.current.position;
+    p.x = damp(p.x, -pointer.x * 24, 2, dt);
+    p.y = damp(p.y, scrollState.progress * height * 0.32 - pointer.y * 20, 2, dt);
   });
 
   return (
-    <>
-      <mesh ref={halo} renderOrder={-1}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} opacity={0.32} toneMapped={false} />
+    <points ref={stars} position={[0, 0, -950]} scale={[width * 1.1, height * 1.8, 1]}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-aSeed" args={[seeds, 1]} />
+      </bufferGeometry>
+      <shaderMaterial uniforms={uniforms} vertexShader={starVertex} fragmentShader={starFragment}
+        transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+    </points>
+  );
+}
+
+function PlanetSystem({ reduced }) {
+  const system = useRef();
+  const orbit = useRef();
+  const axis = useRef();
+  const { width, height } = useThree((s) => s.size);
+  const radius = Math.min(width * 0.134, height * 0.224, 230);
+  const uniforms = useMemo(() => ({
+    uTime: { value: 0 },
+    uNoise: { value: makeNoise() },
+    uTint: { value: new THREE.Vector3(KEYS[0].r, KEYS[0].g, KEYS[0].b).divideScalar(255) },
+  }), []);
+  useEffect(() => () => uniforms.uNoise.value.dispose(), [uniforms]);
+
+  useFrame(({ clock }, dt) => {
+    if (reduced) return;
+    const t = clock.elapsedTime;
+    const pose = sampleScene(scrollState.section);
+    const group = system.current;
+    const x = pose.x * Math.min(width * 0.77, 1100);
+    const y = pose.y * height;
+    group.position.x = damp(group.position.x, x + pointer.x * 21, 3, dt);
+    group.position.y = damp(group.position.y, y + pointer.y * 14 + 7 * Math.sin(t * 0.4), 3, dt);
+    group.scale.setScalar(damp(group.scale.x, radius * pose.s / KEYS[0].s, 3, dt));
+    axis.current.rotation.z = damp(axis.current.rotation.z, 0.43 + pointer.x * 0.09 - scrollState.progress * 0.85, 2, dt);
+    axis.current.rotation.x = damp(axis.current.rotation.x, 0.18 - pointer.y * 0.09 + 0.045 * Math.sin(t * 0.2), 2, dt);
+    orbit.current.rotation.z = 0.24 + t * 0.08 + scrollState.progress * 2;
+    uniforms.uTime.value = t;
+    uniforms.uTint.value.set(pose.r, pose.g, pose.b).divideScalar(255);
+  });
+
+  return (
+    <group ref={system} position={[Math.min(width * 0.23, 330), 0, 0]} scale={radius}>
+      <mesh position={[0, 0, -2.2]} renderOrder={1}>
+        <planeGeometry args={[5, 5]} />
+        <shaderMaterial vertexShader={vertex} fragmentShader={halo} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
-      <group ref={group} scale={unit}>
-        <mesh ref={mesh}>
-          <icosahedronGeometry args={[1, mobile || low ? 12 : 20]} />
-          <MeshDistortMaterial
-            ref={mat}
-            color={KEYS[0].color}
-            speed={reduced ? 0 : 1}
-            distort={0.34}
-            roughness={0.08}
-            metalness={0.2}
-            envMapIntensity={1.45}
-            transparent={mobile}
-            opacity={mobile ? 0.55 : 1}
-          />
+      <group ref={axis} rotation={[0.18, 0, 0.43]}>
+        <mesh>
+          <sphereGeometry args={[1, 128, 96]} />
+          <shaderMaterial uniforms={uniforms} vertexShader={vertex} fragmentShader={planet} />
         </mesh>
+        <group rotation-x={-Math.PI / 2 + 0.11}>
+          <mesh renderOrder={2}>
+            <ringGeometry args={[1.08, 2.12, 320]} />
+            <shaderMaterial uniforms={uniforms} vertexShader={vertex} fragmentShader={rings}
+              transparent side={THREE.DoubleSide} depthWrite={false} forceSinglePass />
+          </mesh>
+          <group ref={orbit}>
+            <mesh position={[2.06, 0, 0]}>
+              <sphereGeometry args={[0.075, 32, 24]} />
+              <meshStandardMaterial color="#ded3ff" />
+            </mesh>
+            <mesh position={[-1.7, -1.16, 0]}>
+              <sphereGeometry args={[0.05, 24, 16]} />
+              <meshStandardMaterial color="#9deaff" />
+            </mesh>
+          </group>
+        </group>
       </group>
-    </>
-  );
-};
-
-// A few dim glass shapes far behind everything, drifting slowly with a little parallax for depth.
-const DEPTH = [
-  { shape: "torus", x: -0.28, y: 0.26, z: -6, s: 0.95, par: 0.5, colors: [C.violet, C.cyan, C.pink] },
-  { shape: "sphere", x: 0.3, y: -0.28, z: -7, s: 0.7, par: 0.35, colors: [C.cyan, C.violet, C.pink] },
-  { shape: "ring", x: 0.04, y: -0.46, z: -5, s: 0.85, par: 0.6, colors: [C.pink, C.violet, C.cyan] },
-];
-
-const DepthShapes = ({ reduced, geos }) => {
-  const { viewport } = useThree();
-  const refs = useRef([]);
-  const mats = useMemo(
-    () =>
-      DEPTH.map((d) => {
-        const pair = [makeGlass(d.colors, true), makeGlass(d.colors)];
-        pair.forEach((m) => (m.uniforms.uOpacity.value = 0.42));
-        return pair;
-      }),
-    []
-  );
-  useEffect(() => () => mats.flat().forEach((m) => m.dispose()), [mats]);
-
-  useFrame((state, dt) => {
-    const t = state.clock.elapsedTime;
-    refs.current.forEach((g, i) => {
-      if (!g) return;
-      const o = DEPTH[i];
-      const persp = (6 - o.z) / 6;
-      const move = reduced ? 0 : 1;
-      const x = o.x * viewport.width * persp + move * (Math.sin(t * 0.08 + i * 2) * 0.4 - pointer.x * 0.3 * o.par);
-      const y = (o.y + move * (scrollState.progress - 0.5) * o.par * 0.6) * viewport.height * persp + move * (Math.cos(t * 0.06 + i) * 0.35 - pointer.y * 0.2 * o.par);
-      g.position.x = damp(g.position.x, x, 2, dt);
-      g.position.y = damp(g.position.y, y, 2, dt);
-      if (!reduced) {
-        g.rotation.x += dt * 0.05;
-        g.rotation.y += dt * 0.07;
-      }
-      for (const m of mats[i]) m.uniforms.uTime.value = t;
-    });
-  });
-
-  return DEPTH.map((o, i) => (
-    <group key={i} ref={(el) => (refs.current[i] = el)} position={[o.x * viewport.width, o.y * viewport.height, o.z]} scale={o.s} rotation={[i, i * 2, 0]}>
-      <mesh geometry={geos[o.shape]} material={mats[i][0]} renderOrder={0} />
-      <mesh geometry={geos[o.shape]} material={mats[i][1]} renderOrder={1} />
     </group>
-  ));
-};
+  );
+}
 
-const Dust = ({ count, reduced, pr }) => {
-  const ref = useRef();
-  const { viewport } = useThree();
-  const geo = useMemo(() => {
-    const p = new Float32Array(count * 3);
-    const size = new Float32Array(count);
-    const seed = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      p[i * 3] = (Math.random() - 0.5) * viewport.width * 2.2;
-      p[i * 3 + 1] = (Math.random() - 0.5) * viewport.height * 3;
-      p[i * 3 + 2] = -1 - Math.random() * 6;
-      // Mostly fine specks, with a few big soft bokeh dots.
-      size[i] = Math.random() < 0.07 ? 10 + Math.random() * 14 : 1.5 + Math.random() * 3.5;
-      seed[i] = Math.random();
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(p, 3));
-    g.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
-    g.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
-    return g;
-  }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
-  const mat = useMemo(() => makeDust([C.cyan, C.violet, C.pink], pr, !reduced), []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => () => {
-    geo.dispose();
-    mat.dispose();
-  }, [geo, mat]);
-
-  useFrame((state, dt) => {
-    mat.uniforms.uTime.value = state.clock.elapsedTime;
-    mat.uniforms.uPR.value = pr;
-    const pts = ref.current;
-    if (!reduced) pts.rotation.y += dt * 0.008;
-    pts.position.y = damp(pts.position.y, scrollState.progress * viewport.height * 0.8, 3, dt);
-  });
-
-  return <points ref={ref} geometry={geo} material={mat} />;
-};
-
-// Draws at most 60 frames a second, even on 90 and 120 Hz screens (twice the work
-// for a background nobody can tell apart), and nothing at all while the tab is hidden.
-const FrameCap = ({ fps = 60 }) => {
+// Keep the scene below 60 Hz even on high refresh displays.
+function FrameCap() {
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
-    let raf = 0;
+    let raf;
     let last = 0;
-    const step = 1000 / fps - 1;
-    const loop = (t) => {
-      raf = requestAnimationFrame(loop);
-      if (document.hidden || t - last < step) return;
-      last = t;
+    function tick(now) {
+      raf = requestAnimationFrame(tick);
+      if (document.hidden || now - last < 1000 / 60 - 1) return;
+      last = now;
       invalidate();
-    };
-    raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [invalidate, fps]);
+  }, [invalidate]);
   return null;
-};
+}
 
-// Phones and lower-powered laptops get a lighter scene: fewer, simpler shapes and
-// a lower drawing resolution.
-const isLowPower = () => {
-  if (typeof navigator === "undefined") return false;
-  const cores = navigator.hardwareConcurrency || 8;
-  const memory = navigator.deviceMemory || 8;
-  return cores <= 4 || memory <= 4 || !!navigator.connection?.saveData;
-};
-
-const Scene = ({ onReady }) => {
+export default function Scene({ onReady, onFailure }) {
   const reduced = prefersReducedMotion();
-  const [mobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
-  const [low] = useState(isLowPower);
-  const maxDpr = mobile || low ? 1 : 1.5;
-  const [dpr, setDpr] = useState(() => Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, maxDpr));
-  const geos = useMemo(() => makeGeometries(mobile || low), [mobile, low]);
-
-  useEffect(() => () => Object.values(geos).forEach((g) => g.dispose()), [geos]);
+  const maxDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const [ratio, setRatio] = useState(maxDpr);
+  const canvas = useRef();
+  useEffect(() => {
+    const el = canvas.current;
+    el.addEventListener("webglcontextlost", onFailure);
+    return () => el.removeEventListener("webglcontextlost", onFailure);
+  }, [onFailure]);
 
   return (
-    <Canvas
-      dpr={dpr}
-      frameloop='demand'
-      camera={{ position: [0, 0, 6], fov: 45 }}
-      gl={{ antialias: !(mobile || low), alpha: true, powerPreference: "high-performance" }}
-      onCreated={() => onReady?.()}
-    >
-      <FrameCap />
-      {/* Drop the resolution on slower devices so it stays smooth. */}
-      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(0.75, Math.min(d, 1) - 0.25))} onIncline={() => setDpr(Math.min(window.devicePixelRatio || 1, maxDpr))} flipflops={3} onFallback={() => setDpr(0.75)} />
-      <ambientLight intensity={0.35} />
-      <directionalLight position={[3, 4, 5]} intensity={1.2} />
-      {/* Procedural studio lighting: no HDR download needed. */}
-      <Environment resolution={mobile || low ? 128 : 256} frames={1}>
-        <Lightformer form='ring' intensity={4} color={C.violet} position={[0, 3, -6]} scale={6} />
-        <Lightformer form='rect' intensity={3} color={C.sky} position={[-6, 0, 2]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
-        <Lightformer form='rect' intensity={3} color={C.pink} position={[6, -1, 2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
-        <Lightformer form='circle' intensity={2} color='#ffffff' position={[0, -4, 4]} scale={4} />
-      </Environment>
-      <Dust count={mobile || low ? 160 : 420} reduced={reduced} pr={dpr} />
-      <DepthShapes reduced={reduced} geos={geos} />
-      <Blob reduced={reduced} low={low} />
+    <Canvas ref={canvas} orthographic camera={{ position: [0, 0, 1200], far: 3000 }}
+      dpr={ratio} frameloop="demand" onCreated={onReady}>
+      {!reduced && <FrameCap />}
+      <PerformanceMonitor
+        onDecline={() => setRatio((d) => Math.max(0.75, d - 0.25))}
+        onIncline={() => setRatio(maxDpr)}
+        flipflops={3}
+        onFallback={() => setRatio(0.75)}
+      />
+      <ambientLight intensity={0.18} />
+      <directionalLight position={[-3, 4, 2]} intensity={4} color="#b8eaff" />
+      <directionalLight position={[3, -2, -3]} intensity={2} color="#cc7aff" />
+      <Starfield ratio={ratio} reduced={reduced} />
+      <PlanetSystem reduced={reduced} />
     </Canvas>
   );
-};
-
-export default Scene;
+}

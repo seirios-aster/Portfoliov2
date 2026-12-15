@@ -1,166 +1,149 @@
 import * as THREE from "three";
 
-// Holographic glass: a clear body with a coloured rim that shifts through the site's palette
-// with the viewing angle, plus two soft highlights. Drawn twice (back faces, then front faces)
-// so you see the far wall through the near one, like real glass. Cheap: no extra render pass.
-const glassVertex = /* glsl */ `
-  varying vec3 vN;
-  varying vec3 vV;
+// A small, tileable noise source for the gas bands and the gaps in the rings.
+// The GPU filters it, including mipmaps when the scene recedes on scroll.
+export function makeNoise() {
+  const data = new Uint8Array(256 * 256);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 256;
+  const map = new THREE.DataTexture(data, 256, 256, THREE.RedFormat);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
+
+export const vertex = /* glsl */ `
+  varying vec3 vPosition;
+  varying vec3 vNormal;
   void main() {
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vN = normalize(mat3(modelMatrix) * normal);
-    vV = normalize(cameraPosition - wp.xyz);
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    vNormal = normalMatrix * normal;
+    vPosition = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
-const glassFragment = /* glsl */ `
-  uniform vec3 uA;
-  uniform vec3 uB;
-  uniform vec3 uC;
-  uniform float uOpacity;
-  uniform float uLayer;
-  uniform float uBack;
+export const planet = /* glsl */ `
+  uniform sampler2D uNoise;
   uniform float uTime;
-  uniform float uSoft;
-  varying vec3 vN;
-  varying vec3 vV;
+  uniform vec3 uTint;
+  varying vec3 vPosition;
+
+  varying vec3 vNormal;
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    return texture2D(uNoise, (i + f*f*(3.0-2.0*f) + 0.5)/256.0).r - 0.5;
+  }
+
+  // Different wind speeds at each latitude shear the clouds into fine streaks.
+  float clouds(vec2 p) {
+    float sum = 0.0;
+    float weight = 0.55;
+    for (int i = 0; i < 6; i++) {
+      sum += weight * noise(p);
+      p = mat2(1.8, 1.0, -1.0, 1.8) * p + 19.0;
+      weight *= 0.49;
+    }
+    return sum;
+  }
+
   void main() {
-    vec3 n = normalize(vN) * (uBack > 0.5 ? -1.0 : 1.0);
-    vec3 v = normalize(vV);
-    float ndv = clamp(dot(n, v), 0.0, 1.0);
-    float rim = pow(1.0 - ndv, 2.2);
-    float band = 0.5 + 0.5 * sin(6.2831 * (ndv * 1.25 + n.y * 0.3 + uTime * 0.025));
-    vec3 film = mix(mix(uA, uB, band), uC, smoothstep(0.45, 1.0, rim));
-    vec3 r = reflect(-v, n);
-    float s1 = pow(max(dot(r, normalize(vec3(0.55, 0.75, 0.6))), 0.0), 90.0);
-    float s2 = pow(max(dot(r, normalize(vec3(-0.7, -0.25, 0.65))), 0.0), 18.0) * 0.3;
-    vec3 col = film * (0.28 + rim * 1.5) + vec3(s1 + s2);
-    // uSoft (0..1): near the Ask Bu button the highlights melt away and the rim
-    // goes hazy, so the object looks softened, as if it's being pulled in.
-    float a = (0.05 + rim * mix(0.8, 0.3, uSoft) + (s1 + s2) * (1.0 - uSoft)) * uOpacity * uLayer;
-    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
-    #include <colorspace_fragment>
+    vec3 n = normalize(vPosition);
+    vec3 viewNormal = normalize(vNormal);
+    vec3 light = normalize(vec3(-0.76, 0.78, 0.14));
+    float day = dot(viewNormal, light);
+    float rim = 1.0 - max(viewNormal.z, 0.0);
+    float t = uTime * 0.035;
+    vec2 p = vec2(atan(n.x, n.z) + t, n.y);
+    p.x += 0.16 * sin(8.0 * n.y + t);
+    float wind = clouds(p * vec2(2.1, 4.0) + t);
+    float vortex = clouds(p * vec2(4.0, 8.0) + 2.5 * wind);
+    float latitude = p.y + 0.28 * wind + 0.08 * vortex;
+    float bands = clouds(vec2(p.x * 2.0, latitude * 32.0));
+    float silk = noise(vec2(p.x * 12.0, latitude * 300.0));
+    float value = 0.47 + bands * 1.1 + vortex * 0.5 + silk * 0.22;
+
+    vec3 indigo = mix(vec3(0.075, 0.025, 0.22), uTint, 0.22);
+    vec3 sky = mix(vec3(0.16, 0.33, 0.98), vec3(0.18, 0.98, 1.0), smoothstep(0.12, 0.86, latitude));
+    vec3 rose = mix(vec3(0.55, 0.18, 0.98), vec3(1.0, 0.48, 0.76), smoothstep(0.25, 0.8, value));
+    vec3 tone = mix(rose, sky, smoothstep(-0.38, 0.45, latitude));
+    vec3 gas = mix(indigo, tone, smoothstep(0.03, 0.67, value));
+    gas = mix(gas, vec3(0.85, 0.97, 1.0), smoothstep(0.7, 1.1, value));
+
+    vec3 color = gas * (0.1 + 0.94 * smoothstep(-0.48, 0.95, day));
+    color += vec3(0.07, 0.02, 0.16) * (1.0 - smoothstep(-0.4, 0.3, day));
+    vec3 air = mix(vec3(1.0, 0.28, 0.84), vec3(0.23, 0.9, 1.0), smoothstep(-0.5, 0.55, day));
+    color += air * (0.74 * pow(rim, 3.5) + 0.58 * pow(rim, 14.0));
+    color += vec3(0.7, 0.92, 1.0) * pow(max(day, 0.0), 6.0) * 0.48;
+    gl_FragColor = vec4(color, 1.0);
   }
 `;
 
-export const makeGlass = ([a, b, c], back = false) =>
-  new THREE.ShaderMaterial({
-    uniforms: {
-      uA: { value: new THREE.Color(a) },
-      uB: { value: new THREE.Color(b) },
-      uC: { value: new THREE.Color(c) },
-      uOpacity: { value: 1 },
-      uSoft: { value: 0 },
-      uLayer: { value: back ? 0.45 : 1 },
-      uBack: { value: back ? 1 : 0 },
-      uTime: { value: 0 },
-    },
-    vertexShader: glassVertex,
-    fragmentShader: glassFragment,
-    transparent: true,
-    depthWrite: false,
-    side: back ? THREE.BackSide : THREE.FrontSide,
-  });
+export const rings = /* glsl */ `
+  uniform sampler2D uNoise;
+  uniform float uTime;
+  uniform vec3 uTint;
+  varying vec3 vPosition;
 
-// Shapes are sized to fit inside a circle of radius 1 so they match their physics bodies.
-export const makeGeometries = (mobile) => {
-  const q = mobile ? 0.5 : 0.75;
-  const seg = (n) => Math.max(8, Math.round(n * q));
-  const capsule = new THREE.CapsuleGeometry(0.4, 0.9, seg(16), seg(40));
-  capsule.rotateZ(Math.PI / 4);
-  return {
-    sphere: new THREE.SphereGeometry(0.9, seg(64), seg(48)),
-    torus: new THREE.TorusGeometry(0.7, 0.28, seg(48), seg(128)),
-    ring: new THREE.TorusGeometry(0.86, 0.1, seg(24), seg(160)),
-    capsule,
-    box: roundedBox(1.15, 0.26, seg(5)),
-  };
-};
-
-// A rounded cube: a subdivided box with its corners pulled onto spheres.
-const roundedBox = (size, radius, steps) => {
-  const g = new THREE.BoxGeometry(size, size, size, steps * 2, steps * 2, steps * 2);
-  const p = g.attributes.position;
-  const inner = size / 2 - radius;
-  const v = new THREE.Vector3();
-  const c = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    c.set(THREE.MathUtils.clamp(v.x, -inner, inner), THREE.MathUtils.clamp(v.y, -inner, inner), THREE.MathUtils.clamp(v.z, -inner, inner));
-    v.sub(c).normalize().multiplyScalar(radius).add(c);
-    p.setXYZ(i, v.x, v.y, v.z);
+  float line(float d, float radius, float width) {
+    return 1.0 - smoothstep(width, width + fwidth(d), abs(d - radius));
   }
-  g.computeVertexNormals();
-  return g;
-};
 
-// Soft, round, twinkling dust (replaces the old square points).
-const dustVertex = /* glsl */ `
-  attribute float aSize;
+  void main() {
+    float d = length(vPosition.xy);
+    float angle = atan(vPosition.y, vPosition.x);
+    float grain = texture2D(uNoise, vec2(d * 1.45, 0.5)).r;
+    float ice = texture2D(uNoise, vec2(d * 0.27, 0.1)).r;
+    float belt = smoothstep(1.14, 1.39, d) * (1.0-smoothstep(1.58, 1.83, d));
+    belt *= 0.16 + 0.65 * grain + 0.3 * ice;
+    belt *= 1.0 - 0.96 * line(d, 1.53, 0.019);
+    belt *= 1.0 - 0.7 * line(d, 1.34, 0.006);
+    float strands = line(d, 1.14, 0.001) * 0.4 + line(d, 1.4, 0.004) * 0.72
+      + line(d, 1.56, 0.002) * 0.65 + line(d, 1.79, 0.002) * 0.55
+      + line(d, 1.85, 0.001) * 0.3 + line(d, 2.06, 0.001) * 0.6;
+    float light = 0.73 + 0.27 * cos(angle * 2.0 - uTime * 0.12);
+    vec3 tint = mix(vec3(0.34, 0.87, 1.0), vec3(1.0, 0.5, 0.89), smoothstep(-1.3, 1.3, vPosition.x));
+    tint = mix(tint, uTint, 0.35 * ice);
+    gl_FragColor = vec4(tint + 0.4 * strands, (belt + strands) * light);
+  }
+`;
+
+export const halo = /* glsl */ `
+  varying vec3 vPosition;
+  void main() {
+    vec2 p = vPosition.xy;
+    float d = max(length(p) - 1.0, 0.0);
+    float glow = exp(-d * 3.6) * 0.32 + exp(-d * 28.0) * 0.54;
+    vec3 color = mix(vec3(0.7, 0.1, 1.0), vec3(0.14, 0.69, 1.0), smoothstep(-1.0, 1.0, p.y - p.x));
+    gl_FragColor = vec4(color, glow);
+  }
+`;
+
+export const starVertex = /* glsl */ `
   attribute float aSeed;
   uniform float uTime;
-  uniform float uPR;
-  uniform float uMotion;
-  varying float vAlpha;
+  uniform float uRatio;
+  varying float vLight;
   varying float vSeed;
   void main() {
-    vec3 p = position;
-    p.x += sin(uTime * 0.07 + aSeed * 6.2831) * 0.18 * uMotion;
-    p.y += cos(uTime * 0.05 + aSeed * 12.0) * 0.22 * uMotion;
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = aSize * uPR * (7.0 / -mv.z);
-    float tw = 0.6 + 0.4 * sin(uTime * (0.5 + aSeed) + aSeed * 40.0) * uMotion;
-    vAlpha = tw * (aSize > 9.0 ? 0.28 : 0.85);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = (2.0 + 4.0 * aSeed + 19.0 * pow(aSeed, 46.0)) * uRatio;
+    vLight = 0.6 + 0.4 * sin(uTime * (0.4 + aSeed) + aSeed * 675.0);
     vSeed = aSeed;
   }
 `;
 
-const dustFragment = /* glsl */ `
-  uniform vec3 uA;
-  uniform vec3 uB;
-  uniform vec3 uC;
-  varying float vAlpha;
+export const starFragment = /* glsl */ `
+  varying float vLight;
   varying float vSeed;
   void main() {
-    float d = length(gl_PointCoord - 0.5);
-    float a = smoothstep(0.5, 0.0, d);
-    a *= a;
-    vec3 col = vSeed < 0.34 ? uA : (vSeed < 0.67 ? uB : uC);
-    gl_FragColor = vec4(mix(col, vec3(1.0), 0.35), a * vAlpha);
-    #include <colorspace_fragment>
+    vec2 p = abs(gl_PointCoord - 0.5);
+    float r = length(p);
+    float glow = exp(-r * 11.0);
+    float flare = exp(-min(p.x, p.y) * 80.0) * exp(-r * 7.0);
+    vec3 tone = mix(vec3(0.55,0.75,1.0), vec3(1.0,0.7,0.97), fract(vSeed * 14.0));
+    gl_FragColor = vec4(tone, (glow + flare * smoothstep(0.96, 1.0, vSeed)) * vLight);
   }
 `;
-
-export const makeDust = ([a, b, c], pr, motion) =>
-  new THREE.ShaderMaterial({
-    uniforms: {
-      uA: { value: new THREE.Color(a) },
-      uB: { value: new THREE.Color(b) },
-      uC: { value: new THREE.Color(c) },
-      uTime: { value: 0 },
-      uPR: { value: pr },
-      uMotion: { value: motion ? 1 : 0 },
-    },
-    vertexShader: dustVertex,
-    fragmentShader: dustFragment,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-
-// A soft round glow texture for the halo behind the big blob.
-export const makeGlowTexture = () => {
-  const s = 256;
-  const c = document.createElement("canvas");
-  c.width = c.height = s;
-  const g = c.getContext("2d");
-  const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  [[0, 1], [0.18, 0.62], [0.4, 0.26], [0.65, 0.08], [1, 0]].forEach(([o, a]) => grd.addColorStop(o, `rgba(255,255,255,${a})`));
-  g.fillStyle = grd;
-  g.fillRect(0, 0, s, s);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-};

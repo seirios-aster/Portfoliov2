@@ -35,7 +35,7 @@ const ScrollWords = ({ text }) => {
   );
 };
 
-const Counter = ({ value, suffix }) => {
+const Counter = ({ value }) => {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-10% 0px" });
   const [n, setN] = useState(0);
@@ -44,12 +44,7 @@ const Counter = ({ value, suffix }) => {
     const c = animate(0, value, { duration: 1.6, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => setN(Math.round(v)) });
     return () => c.stop();
   }, [inView, value]);
-  return (
-    <span ref={ref}>
-      {n}
-      {suffix}
-    </span>
-  );
+  return <span ref={ref}>{n}</span>;
 };
 
 const About = () => (
@@ -64,7 +59,7 @@ const About = () => (
         {stats.map((s, i) => (
           <Reveal key={s.label} delay={i * 0.08} className='card'>
             <p className='font-display text-4xl font-bold text-white'>
-              <Counter value={s.value} suffix={s.suffix} />
+              <Counter value={s.value} />
             </p>
             <p className='mt-3 text-sm text-white/55'>{s.label}</p>
           </Reveal>

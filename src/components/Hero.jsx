@@ -1,6 +1,6 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 
-import { experiences, profile } from "../constants";
+import { experiences, experienceYears, profile } from "../constants";
 import { scrollToId } from "../lib/scroll";
 import { ArrowUpRight, Download, GitHub, LinkedIn } from "./Icons";
 
@@ -8,7 +8,7 @@ const ease = [0.22, 1, 0.36, 1];
 
 const Line = ({ children, delay }) => (
   <span className='block overflow-hidden pb-[0.08em]'>
-    <motion.span className='block' initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1.1, ease, delay }}>
+    <motion.span className='block text-balance' initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1.1, ease, delay }}>
       {children}
     </motion.span>
   </span>
@@ -23,8 +23,8 @@ const Hero = () => {
   const opacity = useTransform(scrollY, [0, 600], [1, 0]);
 
   return (
-    <section id='top' className='relative flex min-h-[100svh] items-start' aria-label='Introduction'>
-      <motion.div style={{ y, opacity }} className='container-page relative z-10 pb-24 pt-28 md:pt-32'>
+    <section id='top' className='relative flex min-h-[100svh] items-start lg:items-center' aria-label='Introduction'>
+      <motion.div style={{ y, opacity }} className='container-page relative z-10 pb-24 pt-28 md:pt-32 lg:py-32'>
         <motion.p {...fade(0.3)} className='glass inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-xs font-medium tracking-wide text-white/80 sm:text-sm'>
           <span className='relative flex h-2 w-2'>
             <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60' />
@@ -33,18 +33,18 @@ const Hero = () => {
           {profile.firstName} {profile.lastName} · {profile.role}
         </motion.p>
 
-        <h1 className='mt-8 font-display text-[clamp(2.75rem,8.5vw,7.25rem)] font-bold leading-[0.95] tracking-tight text-white'>
+        <h1 className='mt-8 font-display text-[clamp(2.75rem,8.5vw,7.25rem)] font-bold leading-[0.95] tracking-tight lg:text-[clamp(3.5rem,5.55vw,5.125rem)] lg:leading-none max-[399px]:text-[11vw] text-white'>
           <Line delay={0.45}>Building web apps</Line>
           <Line delay={0.58}>
             <span className='text-gradient'>end to end,</span>
           </Line>
           <Line delay={0.71}>
-            <span className='text-white/45'>database to UI.</span>
+            <span className='text-white/65'>database to UI.</span>
           </Line>
         </h1>
 
-        <motion.p {...fade(1.0)} className='mt-8 max-w-xl text-lg leading-relaxed text-white/65 sm:text-xl'>
-          4+ years shipping {profile.stack.join(", ").replace(/, ([^,]*)$/, " and $1")} to production.
+        <motion.p {...fade(1.0)} className='mt-8 max-w-xl text-lg leading-relaxed text-white/70 sm:text-xl lg:max-w-[min(42vw,36rem)]'>
+          {experienceYears} years shipping {profile.stack.join(", ").replace(/, ([^,]*)$/, " and $1")} to production.
           {current && (
             <>
               {" "}Currently a {current.title.toLowerCase()} at <span className='text-white'>{current.company}</span>.
@@ -80,7 +80,8 @@ const Hero = () => {
         type='button'
         onClick={() => scrollToId("projects")}
         {...fade(1.5)}
-        className='absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-xs uppercase tracking-[0.3em] text-white/50 hover:text-white'
+        style={{ x: "-50%" }}
+        className='absolute bottom-8 left-1/2 z-10 flex flex-col items-center gap-2 text-xs uppercase tracking-[0.3em] text-white/50 hover:text-white'
         aria-label='Scroll to Projects'
       >
         Scroll
