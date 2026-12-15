@@ -23,8 +23,8 @@ const Hero = () => {
   const opacity = useTransform(scrollY, [0, 600], [1, 0]);
 
   return (
-    <section id='top' className='relative flex min-h-[100svh] items-center' aria-label='Introduction'>
-      <motion.div style={{ y, opacity }} className='container-page relative z-10 pb-24 pt-32'>
+    <section id='top' className='relative flex min-h-[100svh] items-start' aria-label='Introduction'>
+      <motion.div style={{ y, opacity }} className='container-page relative z-10 pb-24 pt-28 md:pt-32'>
         <motion.p {...fade(0.3)} className='glass inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-xs font-medium tracking-wide text-white/80 sm:text-sm'>
           <span className='relative flex h-2 w-2'>
             <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60' />

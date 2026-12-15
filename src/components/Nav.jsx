@@ -48,15 +48,6 @@ const SideRail = ({ active }) => {
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.3 });
-  const [flash, setFlash] = useState(false);
-
-  useEffect(() => {
-    if (active === "top") return undefined;
-    setFlash(true);
-    const t = setTimeout(() => setFlash(false), 1600);
-    return () => clearTimeout(t);
-  }, [active]);
-
   return (
     <nav aria-label='Sections' className='group/rail fixed right-0 top-1/2 z-40 -translate-y-1/2 md:right-4 lg:right-6'>
       <span aria-hidden='true' className='absolute bottom-5 right-[17px] top-5 w-px bg-white/15 md:bottom-2 md:right-[5px] md:top-2' />
@@ -81,7 +72,7 @@ const SideRail = ({ active }) => {
                   aria-hidden='true'
                   className={`pointer-events-none absolute right-full top-1/2 mr-1 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs md:mr-3 font-medium transition duration-300 ${
                     on
-                      ? `border border-white/10 bg-ink/90 text-white ${flash ? "opacity-100" : "translate-x-1.5 opacity-0"} md:translate-x-0 md:opacity-100`
+                      ? "border border-white/10 bg-ink/90 text-white opacity-100"
                       : "translate-x-1.5 text-white/60 opacity-0 md:group-hover/rail:translate-x-0 md:group-hover/rail:opacity-100 md:group-focus-within/rail:translate-x-0 md:group-focus-within/rail:opacity-100"
                   }`}
                 >
