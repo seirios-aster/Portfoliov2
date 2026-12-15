@@ -5,16 +5,17 @@ import * as THREE from "three";
 
 import { pointer, prefersReducedMotion, scrollState } from "../lib/scroll";
 
-// One keyframe per section (hero, about, experience, skills, projects, contact).
+// One keyframe per section (hero, projects, about, experience, skills, contact).
 // x/y are fractions of the visible width/height; s is the blob size.
+// In the hero the blob sits behind Bu as a soft halo.
 const KEYS = [
-  { x: 0.3, y: 0.0, s: 0.85, color: "#7c6cff", distort: 0.42 }, // hero: right of the headline
-  { x: 0.4, y: 0.24, s: 0.42, color: "#22d3ee", distort: 0.34 }, // about: top-right corner
-  { x: -0.3, y: -0.24, s: 0.5, color: "#a78bfa", distort: 0.5 }, // experience: under the sticky heading
+  { x: 0.27, y: -0.03, s: 0.62, color: "#b9e35a", distort: 0.36 }, // hero: behind Bu
+  { x: 0.34, y: 0.22, s: 0.5, color: "#7ef0c4", distort: 0.44 }, // projects: top-right
+  { x: 0.4, y: 0.24, s: 0.42, color: "#5eead4", distort: 0.34 }, // about: top-right corner
+  { x: -0.3, y: -0.24, s: 0.5, color: "#a3e635", distort: 0.5 }, // experience: under the sticky heading
   { x: 0.3, y: 0.06, s: 0.55, color: "#34d399", distort: 0.3 }, // skills: behind the glass cards
-  { x: 0.32, y: 0.2, s: 0.6, color: "#f472b6", distort: 0.46 }, // projects: top-right
-  { x: 0.25, y: 0.0, s: 0.8, color: "#60a5fa", distort: 0.55 }, // contact: behind the form
-]
+  { x: 0.25, y: 0.0, s: 0.8, color: "#cdf464", distort: 0.55 }, // contact: behind the form
+];
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const tmpA = new THREE.Color();
@@ -88,11 +89,11 @@ const Blob = ({ reduced }) => {
 
 // Small glossy shapes that drift past at different depths as you scroll.
 const SHAPES = [
-  { geo: "torus", x: -0.46, y: 0.34, z: -3, s: 0.24, color: "#c4b5fd", depth: 1.4 },
-  { geo: "octa", x: 0.46, y: -0.36, z: -2.2, s: 0.16, color: "#67e8f9", depth: 2.2 },
-  { geo: "torus", x: 0.44, y: 0.42, z: -4, s: 0.2, color: "#f9a8d4", depth: 0.9 },
+  { geo: "torus", x: -0.46, y: 0.34, z: -3, s: 0.24, color: "#d9f99d", depth: 1.4 },
+  { geo: "octa", x: 0.46, y: -0.36, z: -2.2, s: 0.16, color: "#99f6e4", depth: 2.2 },
+  { geo: "torus", x: 0.44, y: 0.42, z: -4, s: 0.2, color: "#e8c9a0", depth: 0.9 },
   { geo: "ico", x: -0.47, y: -0.4, z: -3.2, s: 0.15, color: "#86efac", depth: 1.7 },
-  { geo: "octa", x: 0.02, y: -0.62, z: -4.5, s: 0.12, color: "#fde68a", depth: 2.6 },
+  { geo: "octa", x: 0.02, y: -0.62, z: -4.5, s: 0.12, color: "#fef08a", depth: 2.6 },
 ]
 
 const Shapes = ({ reduced }) => {
@@ -156,7 +157,7 @@ const Particles = ({ count, reduced }) => {
       <bufferGeometry>
         <bufferAttribute attach='attributes-position' count={count} array={positions} itemSize={3} />
       </bufferGeometry>
-      <pointsMaterial size={0.025} color='#b9c6ff' transparent opacity={0.7} sizeAttenuation depthWrite={false} />
+      <pointsMaterial size={0.025} color='#dff7c8' transparent opacity={0.7} sizeAttenuation depthWrite={false} />
     </points>
   );
 };
@@ -176,9 +177,9 @@ const Scene = ({ onReady }) => {
       <directionalLight position={[3, 4, 5]} intensity={1.2} />
       {/* Procedural studio lighting: no HDR download needed. */}
       <Environment resolution={256} frames={1}>
-        <Lightformer form='ring' intensity={4} color='#a78bfa' position={[0, 3, -6]} scale={6} />
-        <Lightformer form='rect' intensity={3} color='#22d3ee' position={[-6, 0, 2]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
-        <Lightformer form='rect' intensity={3} color='#f472b6' position={[6, -1, 2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
+        <Lightformer form='ring' intensity={4} color='#cdf464' position={[0, 3, -6]} scale={6} />
+        <Lightformer form='rect' intensity={3} color='#7ef0c4' position={[-6, 0, 2]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
+        <Lightformer form='rect' intensity={3} color='#d9a977' position={[6, -1, 2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
         <Lightformer form='circle' intensity={2} color='#ffffff' position={[0, -4, 4]} scale={4} />
       </Environment>
       <Particles count={mobile ? 350 : 800} reduced={reduced} />

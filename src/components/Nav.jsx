@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
 import { navLinks, profile } from "../constants";
+import { openChat } from "../lib/bu";
 import { scrollToId } from "../lib/scroll";
 import { Close, Download, Menu } from "./Icons";
 
@@ -84,6 +85,12 @@ const Nav = () => {
           </nav>
 
           <div className='flex items-center gap-2'>
+            <button type='button' onClick={() => openChat()} className='btn-ghost hidden !py-1.5 !pl-1.5 lg:inline-flex' aria-label='Ask Bu a question about Richard'>
+              <span className='bu-avatar h-8 w-8 !border'>
+                <img src='/bu/face.webp' alt='' />
+              </span>
+              Ask Bu
+            </button>
             <a href={profile.cv} download className='btn-ghost hidden sm:inline-flex'>
               <Download width={16} height={16} /> CV
             </a>
@@ -134,6 +141,19 @@ const Nav = () => {
                 </motion.a>
               ))}
             </nav>
+            <button
+              type='button'
+              onClick={() => {
+                setOpen(false);
+                openChat();
+              }}
+              className='btn-ghost mb-3 justify-center'
+            >
+              <span className='bu-avatar h-8 w-8 !border'>
+                <img src='/bu/face.webp' alt='' />
+              </span>
+              Ask Bu about Richard
+            </button>
             <a href={profile.cv} download className='btn-primary justify-center'>
               <Download width={18} height={18} /> Download CV
             </a>

@@ -2,9 +2,14 @@
     "github": {
         "silent": true
     },
+    "functions": {
+        "api/ask-bu.js": {
+            "maxDuration": 30
+        }
+    },
     "rewrites": [
         {
-            "source": "/(.*)",
+            "source": "/((?!api/).*)",
             "destination": "/"
         }
     ]

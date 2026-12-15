@@ -1,7 +1,11 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 
+import { useRef } from "react";
+
 import { experiences, profile } from "../constants";
+import { openChat, startTour } from "../lib/bu";
 import { scrollToId } from "../lib/scroll";
+import BuRig from "./bu/BuRig";
 import { ArrowUpRight, Download, GitHub, LinkedIn } from "./Icons";
 
 const ease = [0.22, 1, 0.36, 1];
@@ -16,6 +20,56 @@ const Line = ({ children, delay }) => (
 
 const fade = (delay) => ({ initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, ease, delay } });
 
+// Bu greets visitors and offers the tour. He's the mascot from Buhat, here only as a guide.
+const BuStage = () => {
+  const bu = useRef(null);
+  return (
+    <motion.div {...fade(0.6)} className='relative mx-auto w-full max-w-[520px] lg:mx-0 lg:justify-self-end'>
+      <div className='relative aspect-square'>
+        <div className='absolute inset-[10%_6%_4%] rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(205,244,100,0.28),rgba(126,240,196,0.08)_55%,transparent_72%)]' aria-hidden='true' />
+        <BuRig
+          ref={bu}
+          follow
+          wave
+          talkMs={1800}
+          className='absolute bottom-0 left-[10%] w-[86%]'
+          label='Bu, a friendly cartoon dog in a lime shirt, waving hello'
+          onClick={() => bu.current?.hello()}
+        />
+        <motion.div
+          initial={{ opacity: 0, y: 12, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 18, delay: 1.1 }}
+          className='bu-bubble absolute left-0 top-[2%] max-w-[17rem] origin-bottom-left sm:-left-4'
+        >
+          <p className='font-display text-lg font-semibold'>Hi, I'm Bu!</p>
+          <p className='mt-1 text-[15px] leading-snug text-[#3a3f4b]'>I'm {profile.firstName}'s guide here. Want me to show you around?</p>
+          <div className='mt-3 flex flex-wrap gap-2'>
+            <button
+              type='button'
+              onClick={() => {
+                bu.current?.hello(2400);
+                startTour();
+              }}
+              className='rounded-full bg-bu-lime px-4 py-2 text-sm font-semibold text-[#151821] transition hover:-translate-y-0.5'
+            >
+              Show me his work
+            </button>
+            <button
+              type='button'
+              onClick={() => openChat()}
+              className='rounded-full border border-black/15 bg-[#f2f4f0] px-4 py-2 text-sm font-semibold text-[#151821] transition hover:-translate-y-0.5'
+            >
+              Ask me something
+            </button>
+          </div>
+        </motion.div>
+      </div>
+      <p className='mt-3 text-right text-xs text-white/45'>Bu is the mascot from Buhat, here as a guide. Not connected to the app or its data.</p>
+    </motion.div>
+  );
+};
+
 const Hero = () => {
   const current = experiences.find((e) => e.current);
   const { scrollY } = useScroll();
@@ -24,16 +78,17 @@ const Hero = () => {
 
   return (
     <section id='top' className='relative flex min-h-[100svh] items-center' aria-label='Introduction'>
-      <motion.div style={{ y, opacity }} className='container-page relative z-10 pb-24 pt-32'>
+      <motion.div style={{ y, opacity }} className='container-page relative z-10 grid items-center gap-10 pb-24 pt-28 lg:grid-cols-[1.1fr_0.9fr] lg:gap-6 lg:pt-32'>
+        <div>
         <motion.p {...fade(0.3)} className='glass inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-xs font-medium tracking-wide text-white/80 sm:text-sm'>
           <span className='relative flex h-2 w-2'>
-            <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60' />
-            <span className='relative inline-flex h-2 w-2 rounded-full bg-emerald-400' />
+            <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-bu-lime opacity-60' />
+            <span className='relative inline-flex h-2 w-2 rounded-full bg-bu-lime' />
           </span>
           {profile.firstName} {profile.lastName} · {profile.role}
         </motion.p>
 
-        <h1 className='mt-8 font-display text-[clamp(2.75rem,8.5vw,7.25rem)] font-bold leading-[0.95] tracking-tight text-white'>
+        <h1 className='mt-8 font-display text-[clamp(2.6rem,7vw,6rem)] font-bold leading-[0.95] tracking-tight text-white'>
           <Line delay={0.45}>Building web apps</Line>
           <Line delay={0.58}>
             <span className='text-gradient'>end to end,</span>
@@ -74,14 +129,16 @@ const Hero = () => {
             <LinkedIn />
           </a>
         </motion.div>
+        </div>
+        <BuStage />
       </motion.div>
 
       <motion.button
         type='button'
-        onClick={() => scrollToId("about")}
+        onClick={() => scrollToId("projects")}
         {...fade(1.5)}
-        className='absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-xs uppercase tracking-[0.3em] text-white/50 hover:text-white'
-        aria-label='Scroll to About'
+        className='absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 text-xs uppercase tracking-[0.3em] text-white/50 hover:text-white lg:flex'
+        aria-label='Scroll to projects'
       >
         Scroll
         <span className='grid h-10 w-6 justify-center rounded-full border border-white/25 pt-2'>

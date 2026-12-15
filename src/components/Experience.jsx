@@ -23,7 +23,7 @@ const Experience = () => {
     <section id='experience' className='section' aria-labelledby='experience-title'>
       <div className='container-page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
         <div className='lg:sticky lg:top-28 lg:self-start'>
-          <SectionHeading index={2} eyebrow='Experience' title={<span id='experience-title'>Where I've</span>} accent='worked'>
+          <SectionHeading index={3} eyebrow='Experience' title={<span id='experience-title'>Where I've</span>} accent='worked'>
             Four companies since 2022, from a Philippine startup to a US product team. Mostly .NET Core, Angular and SQL Server, owning features from the database to the UI.
           </SectionHeading>
         </div>
@@ -32,7 +32,7 @@ const Experience = () => {
           <div className='absolute bottom-2 left-[11px] top-2 w-px bg-white/10 sm:left-[15px]' aria-hidden='true' />
           <motion.div
             style={{ scaleY: beam }}
-            className='absolute bottom-2 left-[11px] top-2 w-px origin-top bg-gradient-to-b from-cyan-300 via-violet-400 to-pink-400 shadow-[0_0_12px_rgba(167,139,250,0.8)] sm:left-[15px]'
+            className='absolute bottom-2 left-[11px] top-2 w-px origin-top bg-gradient-to-b from-bu-lime via-bu-mint to-teal-400 shadow-[0_0_12px_rgba(205,244,100,0.7)] sm:left-[15px]'
             aria-hidden='true'
           />
           <ol className='space-y-8'>
@@ -41,10 +41,10 @@ const Experience = () => {
                 <span
                   aria-hidden='true'
                   className={`absolute -left-8 top-7 grid h-6 w-6 place-items-center rounded-full border sm:-left-12 sm:h-8 sm:w-8 ${
-                    job.current ? "border-cyan-300/60 bg-cyan-300/15" : "border-white/20 bg-ink"
+                    job.current ? "border-bu-lime/60 bg-bu-lime/15" : "border-white/20 bg-ink"
                   }`}
                 >
-                  <span className={`h-2 w-2 rounded-full ${job.current ? "bg-cyan-300 shadow-[0_0_10px_#67e8f9]" : "bg-white/50"}`} />
+                  <span className={`h-2 w-2 rounded-full ${job.current ? "bg-bu-lime shadow-[0_0_10px_#cdf464]" : "bg-white/50"}`} />
                 </span>
 
                 <article className='card group transition duration-500 hover:border-white/25 hover:bg-white/[0.07]'>
@@ -53,7 +53,7 @@ const Experience = () => {
                     <div className='min-w-0 flex-1'>
                       <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
                         <h3 className='font-display text-xl font-semibold text-white'>{job.title}</h3>
-                        {job.current && <span className='rounded-full bg-cyan-300/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-200'>Now</span>}
+                        {job.current && <span className='rounded-full bg-bu-lime/15 px-2.5 py-0.5 text-xs font-semibold text-bu-lime'>Now</span>}
                       </div>
                       <p className='text-white/65'>
                         {job.company}
@@ -66,7 +66,7 @@ const Experience = () => {
                   <ul className='mt-5 space-y-2.5'>
                     {job.points.map((p) => (
                       <li key={p} className='flex gap-3 leading-relaxed text-white/65'>
-                        <span className='mt-2.5 h-1 w-1 shrink-0 rounded-full bg-violet-300' aria-hidden='true' />
+                        <span className='mt-2.5 h-1 w-1 shrink-0 rounded-full bg-bu-mint' aria-hidden='true' />
                         {p}
                       </li>
                     ))}

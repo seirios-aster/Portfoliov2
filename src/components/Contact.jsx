@@ -74,7 +74,7 @@ const Contact = () => {
               <span className='grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white'>
                 <Mail />
               </span>
-              <a href={`mailto:${profile.email}`} className='min-w-0 flex-1 truncate font-medium text-white hover:text-cyan-200'>
+              <a href={`mailto:${profile.email}`} className='min-w-0 flex-1 truncate font-medium text-white hover:text-bu-lime'>
                 {profile.email}
               </a>
               <button type='button' onClick={copyEmail} className='icon-btn shrink-0' aria-label={copied ? "Email copied" : "Copy email address"}>
@@ -113,7 +113,7 @@ const Contact = () => {
               {status === "sending" ? "Sending…" : "Send message"} <ArrowUpRight width={18} height={18} />
             </button>
             <p role='status' aria-live='polite' className='min-h-[1.5rem] text-sm'>
-              {status === "sent" && <span className='text-emerald-300'>Thanks! Your message was sent.</span>}
+              {status === "sent" && <span className='text-bu-mint'>Thanks! Your message was sent.</span>}
               {status === "error" && <span className='text-rose-300'>Something went wrong. Please email me directly at {profile.email}.</span>}
             </p>
           </form>

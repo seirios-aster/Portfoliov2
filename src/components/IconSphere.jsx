@@ -105,7 +105,7 @@ const IconSphere = ({ items }) => {
   return (
     <div className='relative mx-auto w-full max-w-[540px]'>
       <div ref={wrap} className='relative aspect-square w-full select-none' style={{ touchAction: "pan-y" }} aria-hidden='true'>
-        <div className='absolute inset-[18%] rounded-full bg-gradient-to-br from-violet-500/25 via-cyan-400/10 to-pink-500/20 blur-3xl' />
+        <div className='absolute inset-[18%] rounded-full bg-gradient-to-br from-lime-400/20 via-emerald-300/10 to-teal-400/20 blur-3xl' />
         <div className='absolute inset-[11%] rounded-full border border-white/[0.07]' />
         {items.map((it, i) => (
           <div

@@ -1,6 +1,7 @@
 import flatplanet from "../assets/logos/flatplanet.png";
 import ducen from "../assets/logos/ducen.jpg";
 import vpi from "../assets/logos/vpi.webp";
+import buhatCover from "../assets/projects/buhat.jpg";
 import gastosCover from "../assets/projects/gastos.webp";
 import myworldCover from "../assets/projects/myworld.webp";
 import {
@@ -170,6 +171,43 @@ export const stats = [
   { value: allSkills.length, suffix: "", label: "Languages, frameworks and tools" },
 ];
 
+// The three highlights at the top of the Work section.
+export const highlights = {
+  buhat: {
+    name: "Buhat, a lifting and meal coach",
+    kicker: "My own app · Live at buhat.app",
+    paragraphs: [
+      "Lifting plans set by set, meal plans with Filipino food built in, runs and progress in one app. A minute of questions builds your plan, and it syncs with COROS watches.",
+      "Premium users can chat with Bu. I built that coach in TypeScript on the Claude API, using retrieval so its answers come from the user's own plan.",
+    ],
+    tags: ["TypeScript", "Claude API", "RAG", "Mobile and web", "COROS sync"],
+    cover: buhatCover,
+    coverAlt: "Buhat's Today screen with Bu's coach tip and the day's nutrition targets",
+    live: "https://buhat.app",
+    ask: "What is Buhat?",
+  },
+  payments: {
+    name: "Customer payments platform",
+    kicker: "Work · UnifiedAR, a US company",
+    paragraphs: [
+      "Full-stack features on a payments portal used by US businesses and their customers: AutoPay, saved payment methods and confirmation emails, across .NET Core APIs, Azure Functions, SQL Server and Angular. Changes roll out behind feature flags, and bugs get traced from the UI down to the stored data.",
+    ],
+    tags: [".NET Core", "Angular", "SQL Server", "Azure Functions", "Feature flags"],
+    ask: "What does he do at UnifiedAR?",
+  },
+  site: {
+    name: "A portfolio with a guide",
+    kicker: "This site · Portfolio v3",
+    paragraphs: [
+      "This scroll-driven 3D site, rebuilt with Bu as a guide. Bu answers questions about my work from my resume and project notes through a small serverless function on the Claude API, with a rate limit per visitor.",
+    ],
+    tags: ["React", "three.js", "Framer Motion", "Claude API", "Vercel Functions"],
+    link: "https://github.com/seirios-aster/Portfoliov2",
+    ask: "How does Bu work on this site?",
+  },
+};
+
+// Side projects, below the highlights.
 export const projects = [
   {
     name: "Tambayan (MyWorld)",
@@ -213,22 +251,12 @@ export const projects = [
     monogram: "API",
     link: "https://github.com/seirios-aster/pirates",
   },
-  {
-    name: "This portfolio",
-    kicker: "Scroll-driven 3D site",
-    description:
-      "A React site with a persistent three.js scene that reacts to scrolling and the mouse, smooth scrolling and motion-driven sections.",
-    tags: ["React", "three.js", "Framer Motion"],
-    accent: ["#22d3ee", "#a78bfa"],
-    monogram: "RP",
-    link: "https://github.com/seirios-aster/Portfoliov2",
-  },
 ];
 
 export const navLinks = [
+  { id: "projects", label: "Work" },
   { id: "about", label: "About" },
   { id: "experience", label: "Experience" },
   { id: "skills", label: "Skills" },
-  { id: "projects", label: "Projects" },
   { id: "contact", label: "Contact" },
 ];
