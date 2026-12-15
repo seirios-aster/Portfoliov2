@@ -5,14 +5,14 @@ import * as THREE from "three";
 
 import { pointer, prefersReducedMotion, scrollState } from "../lib/scroll";
 
-// One keyframe per section (hero, about, experience, skills, projects, contact).
+// One keyframe per section (hero, projects, about, experience, skills, contact).
 // x/y are fractions of the visible width/height; s is the blob size.
 const KEYS = [
   { x: 0.3, y: 0.0, s: 0.85, color: "#7c6cff", distort: 0.42 }, // hero: right of the headline
+  { x: 0.32, y: 0.2, s: 0.6, color: "#f472b6", distort: 0.46 }, // projects: top-right
   { x: 0.4, y: 0.24, s: 0.42, color: "#22d3ee", distort: 0.34 }, // about: top-right corner
   { x: -0.3, y: -0.24, s: 0.5, color: "#a78bfa", distort: 0.5 }, // experience: under the sticky heading
   { x: 0.3, y: 0.06, s: 0.55, color: "#34d399", distort: 0.3 }, // skills: behind the glass cards
-  { x: 0.32, y: 0.2, s: 0.6, color: "#f472b6", distort: 0.46 }, // projects: top-right
   { x: 0.25, y: 0.0, s: 0.8, color: "#60a5fa", distort: 0.55 }, // contact: behind the form
 ]
 

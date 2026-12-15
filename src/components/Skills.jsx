@@ -5,7 +5,7 @@ import { Reveal, SectionHeading } from "./Reveal";
 const Skills = () => (
   <section id='skills' className='section' aria-labelledby='skills-title'>
     <div className='container-page'>
-      <SectionHeading index={3} eyebrow='Skills' title={<span id='skills-title'>What I</span>} accent='work with'>
+      <SectionHeading index={4} eyebrow='Skills' title={<span id='skills-title'>What I</span>} accent='work with'>
         The stack behind my day-to-day work, from APIs and architecture patterns to CI/CD.
       </SectionHeading>
 

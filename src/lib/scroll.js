@@ -1,5 +1,5 @@
 // Shared, non-React state read by the 3D scene every frame (no re-renders).
-export const SECTION_IDS = ["top", "about", "experience", "skills", "projects", "contact"];
+export const SECTION_IDS = ["top", "projects", "about", "experience", "skills", "contact"];
 
 export const scrollState = {
   section: 0, // float: 2.5 = halfway through the 3rd section

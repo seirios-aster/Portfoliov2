@@ -53,7 +53,7 @@ const Counter = ({ value, suffix }) => {
 const About = () => (
   <section id='about' className='section' aria-labelledby='about-title'>
     <div className='container-page'>
-      <SectionHeading index={1} eyebrow='About' title={<span id='about-title'>A bit</span>} accent='about me' />
+      <SectionHeading index={2} eyebrow='About' title={<span id='about-title'>A bit</span>} accent='about me' />
       <div className='max-w-4xl'>
         <ScrollWords text={profile.summary} />
       </div>

@@ -77,7 +77,7 @@ const Projects = () => {
   return (
     <section id='projects' className='section' aria-labelledby='projects-title'>
       <div className='container-page'>
-        <SectionHeading index={4} eyebrow='Projects' title={<span id='projects-title'>Selected</span>} accent='work'>
+        <SectionHeading index={1} eyebrow='Projects' title={<span id='projects-title'>Selected</span>} accent='work'>
           Things I've built outside work: a 3D multiplayer world, a mobile app and a few open-source references.
         </SectionHeading>
         <div className='grid gap-6 lg:grid-cols-2'>

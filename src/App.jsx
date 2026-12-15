@@ -4,6 +4,9 @@ import { useEffect } from "react";
 
 import About from "./components/About";
 import Background from "./components/Background";
+import BuChat from "./components/bu/BuChat";
+import BuGreeter from "./components/bu/BuGreeter";
+import BuTour from "./components/bu/BuTour";
 import Contact from "./components/Contact";
 import Experience from "./components/Experience";
 import Footer from "./components/Footer";
@@ -62,7 +65,7 @@ const App = () => {
   useSmoothScroll();
   return (
     <MotionConfig reducedMotion='user'>
-      <a href='#about' className='skip-link'>
+      <a href='#projects' className='skip-link'>
         Skip to content
       </a>
       <Background />
@@ -70,13 +73,16 @@ const App = () => {
       <main className='relative z-10'>
         <Hero />
         <Marquee />
+        <Projects />
         <About />
         <Experience />
         <Skills />
-        <Projects />
         <Contact />
       </main>
       <Footer />
+      <BuGreeter />
+      <BuTour />
+      <BuChat />
     </MotionConfig>
   );
 };

@@ -23,7 +23,7 @@ const Experience = () => {
     <section id='experience' className='section' aria-labelledby='experience-title'>
       <div className='container-page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
         <div className='lg:sticky lg:top-28 lg:self-start'>
-          <SectionHeading index={2} eyebrow='Experience' title={<span id='experience-title'>Where I've</span>} accent='worked'>
+          <SectionHeading index={3} eyebrow='Experience' title={<span id='experience-title'>Where I've</span>} accent='worked'>
             Four companies since 2022, from a Philippine startup to a US product team. Mostly .NET Core, Angular and SQL Server, owning features from the database to the UI.
           </SectionHeading>
         </div>
