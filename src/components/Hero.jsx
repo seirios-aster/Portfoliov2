@@ -29,7 +29,7 @@ const Hero = () => {
             <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60' />
             <span className='relative inline-flex h-2 w-2 rounded-full bg-emerald-400' />
           </span>
-          {profile.firstName} {profile.lastName} · {profile.role}
+          {profile.role}
         </motion.p>
 
         <h1 className='mt-5 lg:mt-8 font-display text-[clamp(2.75rem,8.5vw,7.25rem)] font-bold leading-[0.95] tracking-tight lg:text-[clamp(3.5rem,5.55vw,5.125rem)] lg:leading-none max-[399px]:text-[11vw] text-white'>

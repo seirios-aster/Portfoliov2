@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { closeChat, openChat, takePending, useBu } from "../../lib/bu";
 import { SECTION_IDS, prefersReducedMotion } from "../../lib/scroll";
@@ -123,6 +123,42 @@ const useRemarks = (enabled) => {
   return remark;
 };
 
+// Mobile keyboards can both shrink and pan the visible area without resizing
+// the layout viewport that positions a fixed dialog.
+function useChatViewport(open, panel, log) {
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!open || !viewport) return;
+    const dialog = panel.current;
+    const list = log.current;
+    let lastHeight;
+    let frame;
+
+    const fit = () => {
+      frame = null;
+      const { height, offsetTop } = viewport;
+      // Keep replies in view, but leave the greeting and older messages alone.
+      const atEnd = height !== lastHeight && list.childElementCount > 1 &&
+        list.scrollHeight - list.scrollTop - list.clientHeight <= 2;
+      lastHeight = height;
+      dialog.style.setProperty("--bu-height", `${height}px`);
+      dialog.style.setProperty("--bu-bottom", `${offsetTop + height}px`);
+      if (atEnd) list.scrollTop = list.scrollHeight;
+    };
+    const schedule = () => {
+      frame ??= requestAnimationFrame(fit);
+    };
+    fit();
+    viewport.addEventListener("resize", schedule);
+    viewport.addEventListener("scroll", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", schedule);
+      viewport.removeEventListener("scroll", schedule);
+    };
+  }, [open, panel, log]);
+}
+
 const BuChat = () => {
   const open = useBu((s) => s.chatOpen);
   const pending = useBu((s) => s.pending);
@@ -131,11 +167,12 @@ const BuChat = () => {
   const [offline, setOffline] = useState(false);
   const [input, setInput] = useState("");
   const log = useRef(null);
-  const field = useRef(null);
+  const panel = useRef(null);
   const fab = useRef(null);
   const bu = useRef(null);
   const abort = useRef(null);
   const fabBu = useRef(null);
+  useChatViewport(open, panel, log);
   const remark = useRemarks(!open);
   useEffect(() => {
     if (remark) fabBu.current?.hello(1800);
@@ -276,6 +313,7 @@ const BuChat = () => {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={panel}
             role='dialog'
             aria-label='Chat with Bu'
             initial={{ opacity: 0, scale: 0.9, y: 24 }}
@@ -283,22 +321,23 @@ const BuChat = () => {
             exit={{ opacity: 0, scale: 0.9, y: 24 }}
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
             style={{ transformOrigin: "bottom right" }}
-            className='fixed bottom-3 right-3 z-[55] flex h-[min(620px,calc(100svh-1.5rem))] w-[min(400px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[26px] border border-white/15 bg-[#10131c] shadow-[0_30px_80px_-20px_#000] sm:bottom-5 sm:right-5'
+            className='bu-chat fixed right-3 z-[55] flex w-[min(400px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[26px] border border-white/15 bg-[#10131c] shadow-[0_30px_80px_-20px_#000] sm:right-5'
           >
-            <header className='relative flex items-center gap-3 border-b border-white/10 py-3 pl-3 pr-3'>
+            <header className='relative flex shrink-0 items-center gap-3 border-b border-white/10 p-3'>
               <div className='bu-avatar h-14 w-14 bg-gradient-to-b from-bu-cream to-[#e7e1d4]'>
                 <BuRig ref={bu} decorative talking={!!streaming} className='absolute left-1/2 top-[6%] w-[150%] -translate-x-1/2' />
               </div>
               <div className='min-w-0'>
                 <p className='font-semibold text-white'>Bu</p>
-                <p className='text-[13px] text-white/50'>{offline ? "Richard's guide · offline answers" : "Richard's guide · answers from his resume"}</p>
+                <p className='bu-details text-[13px] text-white/50'>{offline ? "Richard's guide · offline answers" : "Richard's guide · answers from his resume"}</p>
+                <p className='bu-compact-note hidden text-xs text-white/60'>{offline ? "Offline answers" : "Bu can make mistakes."}</p>
               </div>
-              <button type='button' onClick={close} className='ml-auto grid h-11 w-11 place-items-center rounded-full border border-white/10 text-white/80 hover:bg-white/10 hover:text-white' aria-label='Close chat'>
+              <button type='button' onClick={close} className='ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 text-white/80 hover:bg-white/10 hover:text-white' aria-label='Close chat'>
                 <Close width={18} height={18} />
               </button>
             </header>
 
-            <div ref={log} className='flex flex-1 flex-col gap-2.5 overflow-y-auto p-4' aria-live='polite' aria-busy={busy}>
+            <div ref={log} className='min-h-0 flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-4' aria-live='polite' aria-busy={busy}>
               <Bubble role='assistant'>{GREETING}</Bubble>
               {messages.map((m, i) => (m.content ? <Bubble key={i} role={m.role}>{m.content}</Bubble> : null))}
               {thinking && (
@@ -311,7 +350,7 @@ const BuChat = () => {
             </div>
 
             {messages.length < 2 && (
-              <div className='flex gap-2 overflow-x-auto px-4 pb-2.5'>
+              <div className='bu-suggestions flex shrink-0 gap-2 overflow-x-auto px-4 pb-2.5'>
                 {SUGGESTIONS.map((s) => (
                   <button
                     key={s}
@@ -325,9 +364,9 @@ const BuChat = () => {
                 ))}
               </div>
             )}
-            <p className='px-4 pb-2 text-xs text-white/45'>Bu answers from Richard's resume and project notes. It can make mistakes.</p>
+            <p className='bu-details px-4 pb-2 text-xs text-white/45'>Bu answers from Richard's resume and project notes. It can make mistakes.</p>
             <form
-              className='flex gap-2 border-t border-white/10 px-3 pb-3 pt-2.5'
+              className='flex shrink-0 gap-2 border-t border-white/10 px-3 pb-3 pt-2.5'
               onSubmit={(e) => {
                 e.preventDefault();
                 ask(input);
@@ -339,13 +378,12 @@ const BuChat = () => {
               </label>
               <input
                 id='ask-bu-input'
-                ref={field}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 maxLength={MAX_LEN}
                 autoComplete='off'
                 placeholder='Ask about Richard…'
-                className='min-h-[46px] min-w-0 flex-1 rounded-full border border-white/10 bg-white/[0.05] px-4 text-base text-white placeholder-white/35 focus:border-cyan-300/60 focus:outline-none'
+                className='bu-input min-h-[46px] min-w-0 flex-1 rounded-full border border-white/20 bg-white/[0.05] px-4 text-base text-white placeholder-white/50 transition-shadow focus:outline-none motion-reduce:transition-none'
               />
               <button
                 type='submit'

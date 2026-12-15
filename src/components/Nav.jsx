@@ -124,11 +124,11 @@ const Nav = () => {
           className={`pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent transition-opacity duration-500 ${scrolled ? "opacity-100" : "opacity-0"}`}
         />
         <div className={`mx-auto flex max-w-7xl items-center justify-between px-5 transition-all duration-500 sm:px-8 ${scrolled ? "py-3" : "py-5"}`}>
-          <a href='/' onClick={(e) => go(e, "top")} className='group flex items-center gap-3' aria-label={`${profile.firstName} ${profile.lastName}, back to top`}>
+          <a href='/' onClick={(e) => go(e, "top")} className='group flex items-center gap-2 sm:gap-3' aria-label={`${profile.firstName} ${profile.lastName}, back to top`}>
             <span className='grid h-10 w-10 place-items-center rounded-xl border border-white/15 bg-white/5 font-display text-sm font-bold text-white transition group-hover:border-white/40'>
               RP
             </span>
-            <span className='hidden font-display text-sm font-semibold tracking-wide text-white/80 sm:block'>
+            <span className='font-display text-sm font-semibold tracking-wide text-white/80 max-[359px]:text-xs'>
               {profile.firstName} {profile.lastName}
             </span>
           </a>
