@@ -44,10 +44,16 @@ const useSmoothScroll = () => {
     };
     window.addEventListener("pointermove", onPointer, { passive: true });
 
+    // The page always opens at the top. The browser no longer puts back the old
+    // scroll spot on reload, and a #section left in the address (from an earlier
+    // visit) is dropped instead of scrolling the page down to it. Only the old
+    // multi-page addresses (/contact and so on) still land on their section.
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     const legacy = LEGACY_ROUTES[window.location.pathname.replace(/\/$/, "")];
-    const target = legacy ?? window.location.hash.slice(1);
-    if (legacy) history.replaceState(null, "", `/#${legacy}`);
-    const t = target ? setTimeout(() => scrollToId(target), 350) : 0;
+    if (legacy || window.location.hash) history.replaceState(null, "", "/");
+    window.scrollTo(0, 0);
+    lenis?.scrollTo(0, { immediate: true });
+    const t = legacy ? setTimeout(() => scrollToId(legacy), 350) : 0;
 
     return () => {
       clearTimeout(t);

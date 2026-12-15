@@ -22,6 +22,7 @@ const glassFragment = /* glsl */ `
   uniform float uLayer;
   uniform float uBack;
   uniform float uTime;
+  uniform float uSoft;
   varying vec3 vN;
   varying vec3 vV;
   void main() {
@@ -35,7 +36,9 @@ const glassFragment = /* glsl */ `
     float s1 = pow(max(dot(r, normalize(vec3(0.55, 0.75, 0.6))), 0.0), 90.0);
     float s2 = pow(max(dot(r, normalize(vec3(-0.7, -0.25, 0.65))), 0.0), 18.0) * 0.3;
     vec3 col = film * (0.28 + rim * 1.5) + vec3(s1 + s2);
-    float a = (0.05 + rim * 0.8 + s1 + s2) * uOpacity * uLayer;
+    // uSoft (0..1): near the Ask Bu button the highlights melt away and the rim
+    // goes hazy, so the object looks softened, as if it's being pulled in.
+    float a = (0.05 + rim * mix(0.8, 0.3, uSoft) + (s1 + s2) * (1.0 - uSoft)) * uOpacity * uLayer;
     gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
     #include <colorspace_fragment>
   }
@@ -48,6 +51,7 @@ export const makeGlass = ([a, b, c], back = false) =>
       uB: { value: new THREE.Color(b) },
       uC: { value: new THREE.Color(c) },
       uOpacity: { value: 1 },
+      uSoft: { value: 0 },
       uLayer: { value: back ? 0.45 : 1 },
       uBack: { value: back ? 1 : 0 },
       uTime: { value: 0 },

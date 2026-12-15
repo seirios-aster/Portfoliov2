@@ -161,3 +161,85 @@ html.lenis, html.lenis body { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .typing-dot { animation: none; }
 }
+
+/* Ask Bu button: an "event horizon". A thin ring of light turns slowly around the
+   button, its glow is bent by a soft lensing filter, and dark ripples spread out
+   from the edge. Floating objects that drift close get softened (see floatInput). */
+@property --bh-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.bu-horizon {
+  isolation: isolate;
+  border-radius: 9999px;
+  padding: 1.5px;
+  --bh-ring: conic-gradient(
+    from var(--bh-a),
+    rgba(103, 232, 249, 0.95),
+    rgba(167, 139, 250, 0.35) 18%,
+    rgba(7, 8, 15, 0) 30%,
+    rgba(167, 139, 250, 0.9) 46%,
+    rgba(244, 114, 182, 0.75) 58%,
+    rgba(7, 8, 15, 0) 72%,
+    rgba(34, 211, 238, 0.45) 86%,
+    rgba(103, 232, 249, 0.95)
+  );
+}
+/* The ring of light, cut to the border. */
+.bu-horizon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--bh-ring);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: bh-spin 9s linear infinite;
+}
+/* The light bending around the edge: a blurred copy, warped by the lens filter. */
+.bu-horizon::after {
+  content: "";
+  position: absolute;
+  inset: -6px -5px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--bh-ring);
+  filter: url(#bu-lens) blur(10px);
+  opacity: 0.6;
+  animation: bh-spin 9s linear infinite;
+  transition: opacity 0.6s ease;
+}
+/* Dark ripples, like space folding in around the horizon. */
+.bu-ripple {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(7, 8, 15, 0.85), 0 0 12px 4px rgba(7, 8, 15, 0.75), inset 0 0 0 1px rgba(167, 139, 250, 0.14);
+  opacity: 0;
+  animation: bh-ripple 4.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.bu-ripple-2 { animation-delay: 2.4s; }
+.bu-lens-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+@keyframes bh-spin { to { --bh-a: 360deg; } }
+@keyframes bh-ripple {
+  0% { transform: scale(1, 1); opacity: 0; }
+  18% { opacity: 0.9; }
+  100% { transform: scale(1.12, 1.6); opacity: 0; }
+}
+/* An object being pulled in: the horizon flares a little. */
+.bu-horizon.is-pulling::after { opacity: 0.95; }
+/* Keyboard focus: the rim steadies and brightens so the focus stays easy to see. */
+.bu-horizon:has(:focus-visible)::before { animation-duration: 24s; filter: brightness(1.4); }
+@media (prefers-reduced-motion: reduce) {
+  .bu-horizon::before,
+  .bu-horizon::after { animation: none; }
+  .bu-horizon::after { filter: blur(10px); }
+  .bu-ripple { animation: none; opacity: 0.55; transform: scale(1.04, 1.25); }
+  .bu-ripple-2 { opacity: 0; }
+}

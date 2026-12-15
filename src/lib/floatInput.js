@@ -25,6 +25,8 @@ export const attachInput = (world, { mobile = false } = {}) => {
   let hold = null;
   let docRects = [];
   let lastScroll = window.scrollY;
+  let horizonEls = [];
+  let horizonAt = -1e9;
   let cursor = "";
   const fixedCache = new WeakMap();
   const range = document.createRange();
@@ -190,12 +192,29 @@ export const attachInput = (world, { mobile = false } = {}) => {
       if (y > H + 200 || y + r.h < -200) continue;
       rects.push({ x: r.x, y, w: r.w, h: r.h, vx: 0, vy: r.fixed ? 0 : -vScroll });
     }
+    // The Ask Bu button's event horizon (fixed, so no scroll shift). Looked up
+    // now and then, read every frame because it fades in and out.
+    const horizons = [];
+    const now = performance.now();
+    if (now - horizonAt > 500) {
+      horizonEls = Array.from(document.querySelectorAll("[data-horizon]"));
+      horizonAt = now;
+    }
+    const pulling = world.bodies.some((b) => b.soft > 0.35);
+    for (const el of horizonEls) {
+      if (!el.isConnected) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 8) continue;
+      horizons.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+      if (el.classList.contains("is-pulling") !== pulling) el.classList.toggle("is-pulling", pulling);
+    }
     if (performance.now() - ptr.t > 90) {
       ptr.vx *= 0.6;
       ptr.vy *= 0.6;
     }
     return {
       rects,
+      horizons,
       hold,
       pointer: ptr.active && !hold ? { x: ptr.x, y: ptr.y, vx: ptr.vx, vy: ptr.vy, r: ptr.touch ? 26 : 14 } : null,
     };
