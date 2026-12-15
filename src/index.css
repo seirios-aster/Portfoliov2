@@ -119,3 +119,30 @@ html.lenis, html.lenis body { height: auto; }
   .css-blob, .scroll-dot, .marquee-track { animation: none; }
   .tilt { transition: none; }
 }
+
+/* Bu, the guide. Bu is the mascot from Buhat; his rig is a 576 x 599 room scaled to the element's width. */
+.bu-rig { position: relative; aspect-ratio: 576 / 599.04; user-select: none; -webkit-tap-highlight-color: transparent; }
+.bu-room { position: absolute; left: 0; top: 0; width: 576px; height: 599.04px; transform-origin: 0 0; }
+.bu-room img, .bu-win, .bu-arm { position: absolute; display: block; max-width: none; }
+.bu-g { position: absolute; inset: 0; }
+.bu-body { transform-origin: 288px 580px; }
+.bu-head { transform-origin: 305px 383px; }
+.bu-win { overflow: hidden; }
+.bu-win img { left: 0; top: 0; }
+.bu-bubble {
+  @apply relative rounded-[22px] rounded-br-md bg-white px-5 py-4 text-[#151821];
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+}
+.bu-avatar { @apply relative shrink-0 overflow-hidden rounded-full border-2 border-cyan-300 bg-bu-cream; }
+.bu-avatar img { @apply block h-full w-full object-cover; }
+.typing-dot { @apply h-[7px] w-[7px] rounded-full bg-white/50; animation: typing-blink 1s infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing-blink { 50% { opacity: 0.25; } }
+.bu-peek {
+  @apply pointer-events-none fixed bottom-[5.25rem] right-5 z-40 max-w-[15rem] rounded-[18px] rounded-br-md bg-white px-4 py-2.5 text-[14px] font-medium leading-snug text-[#151821];
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot { animation: none; }
+}

@@ -1,5 +1,5 @@
 // Shared, non-React state read by the 3D scene every frame (no re-renders).
-export const SECTION_IDS = ["top", "about", "experience", "skills", "projects", "contact"];
+export const SECTION_IDS = ["top", "projects", "about", "experience", "skills", "contact"];
 
 export const scrollState = {
   section: 0, // float: 2.5 = halfway through the 3rd section
@@ -38,4 +38,10 @@ export const updateScrollState = () => {
   scrollState.section = Math.min(SECTION_IDS.length - 1, section);
   const max = document.documentElement.scrollHeight - window.innerHeight;
   scrollState.progress = max > 0 ? window.scrollY / max : 0;
+};
+
+// Pause page scrolling (and Lenis) while a dialog is open.
+export const lockScroll = (locked) => {
+  if (lenis) (locked ? lenis.stop() : lenis.start());
+  document.documentElement.style.overflow = locked ? "hidden" : "";
 };
