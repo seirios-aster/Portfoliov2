@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import { navLinks, profile } from "../constants";
 import { scrollToId } from "../lib/scroll";
-import { Close, Download, Menu } from "./Icons";
+import { Close, Download, GitHub, LinkedIn, Menu } from "./Icons";
 
 const useActiveSection = () => {
   const [active, setActive] = useState("top");
@@ -28,6 +28,17 @@ const go = (e, id, after) => {
   history.replaceState(null, "", id === "top" ? "/" : `#${id}`);
   after?.();
 };
+
+const Socials = ({ className = "" }) => (
+  <div className={`flex items-center gap-1.5 ${className}`}>
+    <a href={profile.github} target='_blank' rel='noopener noreferrer' aria-label='GitHub (opens in a new tab)' className='glass grid h-10 w-10 place-items-center rounded-full text-white/75 transition hover:text-white'>
+      <GitHub width={18} height={18} />
+    </a>
+    <a href={profile.linkedin} target='_blank' rel='noopener noreferrer' aria-label='LinkedIn (opens in a new tab)' className='glass grid h-10 w-10 place-items-center rounded-full text-white/75 transition hover:text-white'>
+      <LinkedIn width={18} height={18} />
+    </a>
+  </div>
+);
 
 const Nav = () => {
   const active = useActiveSection();
@@ -84,6 +95,7 @@ const Nav = () => {
           </nav>
 
           <div className='flex items-center gap-2'>
+            <Socials />
             <a href={profile.cv} download className='btn-ghost hidden sm:inline-flex'>
               <Download width={16} height={16} /> CV
             </a>

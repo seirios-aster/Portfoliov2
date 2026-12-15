@@ -39,3 +39,9 @@ export const updateScrollState = () => {
   const max = document.documentElement.scrollHeight - window.innerHeight;
   scrollState.progress = max > 0 ? window.scrollY / max : 0;
 };
+
+// Pause page scrolling (and Lenis) while a dialog is open.
+export const lockScroll = (locked) => {
+  if (lenis) (locked ? lenis.stop() : lenis.start());
+  document.documentElement.style.overflow = locked ? "hidden" : "";
+};

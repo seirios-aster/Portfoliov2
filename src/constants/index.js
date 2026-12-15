@@ -3,6 +3,7 @@ import ducen from "../assets/logos/ducen.jpg";
 import vpi from "../assets/logos/vpi.webp";
 import gastosCover from "../assets/projects/gastos.webp";
 import myworldCover from "../assets/projects/myworld.webp";
+import buhatCover from "../assets/projects/buhat.jpg";
 import {
   angular,
   azure,
@@ -172,6 +173,19 @@ export const stats = [
 
 export const projects = [
   {
+    name: "Buhat, a lifting and meal coach",
+    kicker: "My own app · Live at buhat.app",
+    description:
+      "Lifting plans set by set, meal plans with Filipino food built in, runs and progress in one app. Premium users can chat with Bu, a coach I built in TypeScript on the Claude API, using retrieval so its answers come from the user's own plan.",
+    tags: ["TypeScript", "Claude API", "RAG", "Mobile and web"],
+    cover: buhatCover,
+    coverAlt: "Buhat's Today screen with Bu's coach tip and the day's nutrition targets",
+    accent: ["#22d3ee", "#a78bfa"],
+    live: "https://buhat.app",
+    liveLabel: "Visit buhat.app",
+    selected: true,
+  },
+  {
     name: "Tambayan (MyWorld)",
     kicker: "3D multiplayer world",
     description:
@@ -181,7 +195,7 @@ export const projects = [
     accent: ["#6d5efc", "#f472b6"],
     live: "https://seirios-aster.github.io/My-World/",
     link: "https://github.com/seirios-aster/My-World",
-    featured: true,
+    selected: true,
   },
   {
     name: "Gastos",
@@ -192,7 +206,7 @@ export const projects = [
     cover: gastosCover,
     accent: ["#2f8cff", "#43d17a"],
     link: "https://github.com/seirios-aster/gastos",
-    featured: true,
+    selected: true,
   },
   {
     name: "Clean Architecture in .NET Core and Angular",
@@ -203,6 +217,7 @@ export const projects = [
     accent: ["#512bd4", "#dd0031"],
     monogram: "CA",
     link: "https://github.com/seirios-aster/Clean-Architecture-in-.Net-Core",
+    selected: true,
   },
   {
     name: "API provider with ExpressJS & MongoDB",
