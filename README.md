@@ -1,6 +1,6 @@
 # Richard Puig – Portfolio
 
-A scroll-driven 3D portfolio built with React, three.js (React Three Fiber), Framer Motion, Lenis and Tailwind CSS.
+A scroll-driven portfolio built with React, Rust/WebAssembly, Framer Motion and Tailwind CSS. Three.js is available as an alternate background.
 
 Live: https://portfoliov2-nu-olive.vercel.app/
 
@@ -11,15 +11,31 @@ npm install
 npm run dev
 ```
 
+## Compare backgrounds on a phone
+
+The regular URL uses Rust and hides the test controls. Open `/?renderer=rust` or `/?renderer=three` and use the bottom-left link to switch. Each switch reloads the page at the top. Scroll through the same sections in both modes. The counter shows browser animation callbacks per second (rAF/s). It measures page responsiveness only indirectly. It cannot measure displayed frames or touch latency. A CSS label means the requested renderer failed to load.
+
+Rust draws a 192 × 192 RGBA image in WebAssembly at up to 30 frames per second. The browser positions and scales it over the CSS background. This skips the WebGL scene, glass shapes and dust, so results compare two different visual workloads. Reduced motion freezes the Rust image.
+
+The compiled `src/rust/blob.wasm` ships with the source so the Vite and Vercel builds can run without Rust. After editing `src/rust/blob.rs`, use Rust 1.90.0 with rustup to test and regenerate the module, then include both files in your change.
+
+```bash
+rustup target add wasm32-unknown-unknown
+rustc --edition=2021 --test -O src/rust/blob.rs -o /tmp/portfolio-blob-test
+/tmp/portfolio-blob-test
+npm run build:wasm
+npm run build
+```
+
 ## Where things live
 
 - `src/constants/index.js`: all content (profile, experience, skills, projects). Edit this to update the site.
-- `src/three/Scene.jsx`: the persistent 3D background. `KEYS` sets where the blob sits, how big it is and its colour for each section.
+- `src/rust/RustScene.jsx` and `src/three/Scene.jsx`: the default Rust background and the alternate Three.js scene. Both use `KEYS` in `src/lib/sceneKeys.js` for the blob's position, size and colour in each section.
 - `src/components/`: one file per section (Hero, About, Experience, Skills, Projects, Contact) plus shared pieces.
 - `src/lib/scroll.js`: smooth-scroll helpers and the scroll/pointer state the 3D scene reads every frame.
 - `public/Richard-Puig-CV.pdf`: the CV served by the "Download CV" buttons.
 
-The 3D scene is lazy-loaded so text paints first. Visitors with `prefers-reduced-motion` get no smooth scrolling and a calmer scene, and browsers without WebGL get a CSS gradient instead.
+The selected renderer is lazy-loaded so text paints first. Visitors with `prefers-reduced-motion` get no smooth scrolling and a calmer scene. A CSS gradient stays visible if the renderer is unavailable.
 
 ## Contact form
 

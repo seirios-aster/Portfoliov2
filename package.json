@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:wasm": "rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort -C strip=symbols src/rust/blob.rs -o src/rust/blob.wasm",
     "preview": "vite preview"
   },
   "dependencies": {

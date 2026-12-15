@@ -39,24 +39,20 @@ const Socials = ({ className = "" }) => (
   </div>
 );
 
-// A slim rail on the right with a dot for each section. The line fills as
-// you scroll and the dot for the current section glows. On phones it sits
-// right at the edge with finger-sized tap areas, and the section's name shows
-// for a moment when you tap a dot or scroll into a new section, then hides so
-// it doesn't cover the text.
+// Keep every destination visible. Vertical labels leave room for the page on phones.
 const SideRail = ({ active }) => {
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.3 });
   return (
-    <nav aria-label='Sections' className='group/rail fixed right-0 top-1/2 z-40 -translate-y-1/2 md:right-4 lg:right-6'>
-      <span aria-hidden='true' className='absolute bottom-5 right-[17px] top-5 w-px bg-white/15 md:bottom-2 md:right-[5px] md:top-2' />
+    <nav aria-label='Sections' className='section-rail fixed top-1/2 z-40 -translate-y-1/2 lg:right-6'>
+      <span aria-hidden='true' className='rail-track absolute w-px bg-white/15' />
       <motion.span
         aria-hidden='true'
         style={{ scaleY: reduce ? scrollYProgress : smooth }}
-        className='absolute bottom-5 right-[17px] top-5 w-px origin-top bg-gradient-to-b from-cyan-300 via-violet-300 to-pink-400 md:bottom-2 md:right-[5px] md:top-2'
+        className='rail-track absolute w-px origin-top bg-gradient-to-b from-cyan-300 via-violet-300 to-pink-400'
       />
-      <ul className='relative flex flex-col items-end gap-0 md:gap-5'>
+      <ul className='relative flex flex-col items-end'>
         {navLinks.map((l) => {
           const on = active === l.id;
           return (
@@ -66,14 +62,14 @@ const SideRail = ({ active }) => {
                 onClick={(e) => go(e, l.id)}
                 aria-current={on ? "true" : undefined}
                 aria-label={l.label}
-                className='relative flex h-11 w-9 items-center justify-end rounded-full pr-3 md:h-auto md:w-auto md:pr-0'
+                className='group flex items-center justify-end rounded-full'
               >
                 <span
                   aria-hidden='true'
-                  className={`pointer-events-none absolute right-full top-1/2 mr-1 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs md:mr-3 font-medium transition duration-300 ${
+                  className={`rail-label whitespace-nowrap rounded-full border py-1 font-medium transition-colors duration-300 ${
                     on
-                      ? "border border-white/10 bg-ink/90 text-white opacity-100"
-                      : "translate-x-1.5 text-white/60 opacity-0 md:group-hover/rail:translate-x-0 md:group-hover/rail:opacity-100 md:group-focus-within/rail:translate-x-0 md:group-focus-within/rail:opacity-100"
+                      ? "border-white/15 bg-ink/90 text-white"
+                      : "border-transparent bg-ink/60 text-white/60 group-hover:text-white group-focus-visible:text-white"
                   }`}
                 >
                   {l.label}
@@ -83,7 +79,7 @@ const SideRail = ({ active }) => {
                   className={`h-[11px] w-[11px] shrink-0 rounded-full border transition duration-300 ${
                     on
                       ? "scale-125 border-transparent bg-gradient-to-br from-cyan-300 to-violet-300 shadow-[0_0_12px_rgba(103,232,249,0.6)]"
-                      : "border-white/40 bg-ink hover:border-white/80"
+                      : "border-white/40 bg-ink group-hover:border-white/80"
                   }`}
                 />
               </a>
@@ -137,11 +133,14 @@ const Nav = () => {
             </span>
           </a>
 
-
-
           <div className='flex items-center gap-2'>
-            <Socials />
-            <a href={profile.cv} download className='btn-ghost hidden sm:inline-flex'>
+            <Socials className='max-md:hidden' />
+            <a
+              href={profile.cv}
+              download
+              aria-label='Download CV'
+              className='btn-ghost max-md:h-11 max-md:bg-gradient-to-r max-md:from-cyan-300 max-md:to-violet-300 max-md:px-4 max-md:text-sm max-md:font-semibold max-md:text-ink'
+            >
               <Download width={16} height={16} /> CV
             </a>
             <button
@@ -167,17 +166,18 @@ const Nav = () => {
             role='dialog'
             aria-modal='true'
             aria-label='Menu'
-            className='fixed inset-0 z-[60] flex flex-col bg-ink/[0.97] px-6 pb-10 pt-5 md:hidden'
+            className='fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-ink/[0.97] px-6 pb-10 pt-5 md:hidden'
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <div className='flex justify-end'>
+            <div className='flex items-center justify-between'>
+              <Socials />
               <button type='button' onClick={() => setOpen(false)} className='glass grid h-11 w-11 place-items-center rounded-full text-white' aria-label='Close menu' autoFocus>
                 <Close />
               </button>
             </div>
-            <nav aria-label='Mobile' className='mt-10 flex flex-1 flex-col gap-2'>
+            <nav aria-label='Mobile' className='mb-6 mt-10 flex flex-1 flex-col gap-2'>
               {navLinks.map((l, i) => (
                 <motion.a
                   key={l.id}

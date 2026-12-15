@@ -11,6 +11,19 @@
 
 @layer components {
   .container-page { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+  /* Reserve the rail width only where the page margin doesn't already cover it. */
+  main .container-page { padding-right: 2.75rem; }
+  .section-rail { @apply right-0; }
+  .section-rail a { @apply h-[72px] w-10 gap-0.5 pr-[3px]; }
+  .rail-label { @apply px-0.5 text-[11px] leading-tight; writing-mode: vertical-rl; }
+  .rail-track { @apply inset-y-9 right-[8px]; }
+  @media (min-width: 768px), (min-width: 540px) and (max-height: 520px) {
+    main .container-page { padding-right: clamp(2rem, 49rem - 50vw, 9rem); }
+    .section-rail { @apply right-4; }
+    .section-rail a { @apply h-8 w-auto gap-3 pr-px; }
+    .rail-label { @apply px-2.5 text-xs; writing-mode: horizontal-tb; }
+    .rail-track { @apply inset-y-4 right-[6px]; }
+  }
   .section { @apply relative z-10 py-28 sm:py-36; }
   .eyebrow { @apply mb-5 flex items-center text-xs font-semibold uppercase tracking-[0.3em] text-white/70; }
   .section-title { @apply font-display text-[clamp(2.5rem,6vw,5rem)] font-bold leading-[0.98] tracking-tight text-white; }
@@ -153,8 +166,11 @@
 .typing-dot:nth-child(3) { animation-delay: 0.3s; }
 @keyframes typing-blink { 50% { opacity: 0.25; } }
 .bu-peek {
-  @apply pointer-events-none fixed bottom-[5.25rem] right-5 z-40 max-w-[15rem] rounded-[18px] rounded-br-md bg-white px-4 py-2.5 text-[14px] font-medium leading-snug text-[#151821];
+  @apply pointer-events-none fixed bottom-[5.25rem] right-11 md:right-5 z-40 max-w-[15rem] rounded-[18px] rounded-br-md bg-white px-4 py-2.5 text-[14px] font-medium leading-snug text-[#151821];
   box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+}
+@media (max-height: 520px) and (min-width: 540px) {
+  .bu-peek { right: 9rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .typing-dot { animation: none; }

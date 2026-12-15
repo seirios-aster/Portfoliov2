@@ -1,7 +1,10 @@
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { Component, Suspense, lazy, useState } from "react";
+import { Component, Suspense, lazy, useCallback, useState } from "react";
 
-const Scene = lazy(() => import("../three/Scene"));
+import RendererComparison from "./RendererComparison";
+
+const RustScene = lazy(() => import("../rust/RustScene"));
+const ThreeScene = lazy(() => import("../three/Scene"));
 
 const hasWebGL = () => {
   try {
@@ -12,14 +15,14 @@ const hasWebGL = () => {
   }
 };
 
-// If the 3D scene throws (driver issue, context loss on init), keep the CSS fallback.
+// A failed lazy import or render leaves the CSS background in place.
 class SceneBoundary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(err) {
-    console.warn("3D scene disabled:", err);
+    this.props.onFailure(err);
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -49,29 +52,38 @@ const Orbs = () => {
 };
 
 const Background = () => {
-  const [webgl] = useState(hasWebGL);
+  const [renderer] = useState(() => new URLSearchParams(window.location.search).get("renderer"));
+  const rust = renderer !== "three";
+  const Scene = rust ? RustScene : ThreeScene;
+  const [failed, setFailed] = useState(() => !rust && !hasWebGL());
   const [ready, setReady] = useState(false);
-  const [gone, setGone] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  const onFailure = useCallback((error) => {
+    console.warn("Background renderer unavailable", error);
+    setFailed(true);
+  }, []);
+  const status = failed ? "CSS" : !ready ? "Loading" : rust ? "Rust" : "Three.js";
 
   return (
-    <div aria-hidden='true' className='pointer-events-none fixed inset-0 z-0 overflow-hidden'>
-      <div className='bg-aurora absolute inset-0' />
-      <Orbs />
-      {/* The blurred stand-in for the 3D scene. Removed once the scene shows, so its
-          animated blur stops costing anything. */}
-      {!gone && <div onTransitionEnd={() => ready && setGone(true)} className={`css-blob transition-opacity duration-1000 ${ready ? "opacity-0" : "opacity-100"}`} />}
-      {webgl && (
-        <SceneBoundary>
-          <Suspense fallback={null}>
-            <div className={`absolute inset-0 transition-opacity duration-[1500ms] ${ready ? "opacity-100" : "opacity-0"}`}>
-              <Scene onReady={() => setReady(true)} />
-            </div>
-          </Suspense>
-        </SceneBoundary>
-      )}
-      <div className='bg-noise absolute inset-0' />
-      <div className='bg-vignette absolute inset-0' />
-    </div>
+    <>
+      {(renderer === "rust" || renderer === "three") && <RendererComparison rust={rust} status={status} />}
+      <div aria-hidden='true' className='pointer-events-none fixed inset-0 z-0 overflow-hidden'>
+        <div className='bg-aurora absolute inset-0' />
+        <Orbs />
+        {(!ready || failed) && <div className='css-blob' />}
+        {!failed && (
+          <SceneBoundary onFailure={onFailure}>
+            <Suspense fallback={null}>
+              <div className={`absolute inset-0 transition-opacity duration-[1500ms] ${ready ? "opacity-100" : "opacity-0"}`}>
+                <Scene onReady={onReady} onFailure={onFailure} />
+              </div>
+            </Suspense>
+          </SceneBoundary>
+        )}
+        <div className='bg-noise absolute inset-0' />
+        <div className='bg-vignette absolute inset-0' />
+      </div>
+    </>
   );
 };
 
