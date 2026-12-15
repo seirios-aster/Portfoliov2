@@ -174,15 +174,16 @@ export const stats = [
 export const projects = [
   {
     name: "Buhat, a lifting and meal coach",
-    kicker: "My own app · Live at buhat.app",
+    kicker: "My own app · Mobile app",
+    note: "Built for mobile. The web version at buhat.app is for quick demos, so it's less polished than the phone app.",
     description:
       "Lifting plans set by set, meal plans with Filipino food built in, runs and progress in one app. Premium users can chat with Bu, a coach I built in TypeScript on the Claude API, using retrieval so its answers come from the user's own plan.",
-    tags: ["TypeScript", "Claude API", "RAG", "Mobile and web"],
+    tags: ["TypeScript", "React Native", "Claude API", "RAG"],
     cover: buhatCover,
     coverAlt: "Buhat's Today screen with Bu's coach tip and the day's nutrition targets",
     accent: ["#22d3ee", "#a78bfa"],
     live: "https://buhat.app",
-    liveLabel: "Visit buhat.app",
+    liveLabel: "Try the web demo",
     selected: true,
   },
   {
