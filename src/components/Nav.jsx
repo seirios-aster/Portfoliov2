@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { useEffect, useState } from "react";
 
 import { navLinks, profile } from "../constants";
@@ -40,6 +40,57 @@ const Socials = ({ className = "" }) => (
   </div>
 );
 
+// A slim rail on the right with a dot for each section. The line fills as
+// you scroll and the dot for the current section glows.
+const SideRail = ({ active }) => {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.3 });
+  return (
+    <nav aria-label='Sections' className='group/rail fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 md:block lg:right-6'>
+      <span aria-hidden='true' className='absolute bottom-2 right-[5px] top-2 w-px bg-white/15' />
+      <motion.span
+        aria-hidden='true'
+        style={{ scaleY: reduce ? scrollYProgress : smooth }}
+        className='absolute bottom-2 right-[5px] top-2 w-px origin-top bg-gradient-to-b from-cyan-300 via-violet-300 to-pink-400'
+      />
+      <ul className='relative flex flex-col items-end gap-5'>
+        {navLinks.map((l) => {
+          const on = active === l.id;
+          return (
+            <li key={l.id}>
+              <a
+                href={`#${l.id}`}
+                onClick={(e) => go(e, l.id)}
+                aria-current={on ? "true" : undefined}
+                className='flex items-center gap-3 rounded-full'
+              >
+                <span
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition duration-300 ${
+                    on
+                      ? "border border-white/10 bg-ink/75 text-white opacity-100 backdrop-blur-md"
+                      : "translate-x-1.5 text-white/60 opacity-0 group-hover/rail:translate-x-0 group-hover/rail:opacity-100 group-focus-within/rail:translate-x-0 group-focus-within/rail:opacity-100"
+                  }`}
+                >
+                  {l.label}
+                </span>
+                <span
+                  aria-hidden='true'
+                  className={`h-[11px] w-[11px] shrink-0 rounded-full border transition duration-300 ${
+                    on
+                      ? "scale-125 border-transparent bg-gradient-to-br from-cyan-300 to-violet-300 shadow-[0_0_12px_rgba(103,232,249,0.6)]"
+                      : "border-white/40 bg-ink hover:border-white/80"
+                  }`}
+                />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+};
+
 const Nav = () => {
   const active = useActiveSection();
   const [open, setOpen] = useState(false);
@@ -77,22 +128,7 @@ const Nav = () => {
             </span>
           </a>
 
-          <nav aria-label='Primary' className='glass hidden items-center gap-1 rounded-full p-1.5 md:flex'>
-            {navLinks.map((l) => (
-              <a
-                key={l.id}
-                href={`#${l.id}`}
-                onClick={(e) => go(e, l.id)}
-                aria-current={active === l.id ? "true" : undefined}
-                className={`relative rounded-full px-4 py-2 text-sm font-medium transition-colors ${active === l.id ? "text-white" : "text-white/60 hover:text-white"}`}
-              >
-                {active === l.id && (
-                  <motion.span layoutId='nav-pill' className='absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15' transition={{ type: "spring", stiffness: 380, damping: 32 }} />
-                )}
-                <span className='relative'>{l.label}</span>
-              </a>
-            ))}
-          </nav>
+
 
           <div className='flex items-center gap-2'>
             <Socials />
@@ -112,6 +148,8 @@ const Nav = () => {
           </div>
         </div>
       </motion.header>
+
+      <SideRail active={active} />
 
       <AnimatePresence>
         {open && (
