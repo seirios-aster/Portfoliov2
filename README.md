@@ -34,7 +34,7 @@ npm run build
 ## Where things live
 
 - Edit `src/constants/index.js` to update the profile, work history, skills and projects.
-- `src/lib/experience.js` counts completed years from May 2022 for the page and Bu. The anniversary falls on May 1 in Manila. Run `node --test` to check the rollover.
+- `src/lib/experience.js` counts calendar months since May 2022 in Manila and rounds partial years up for the page and Bu. May 2026 shows 4 years and June 2026 shows 5. Run `node --test` to check the rollover.
 - `src/components/Background.jsx` selects between `src/rust/RustScene.jsx` and `src/three/Scene.jsx`. Both use `src/lib/sceneKeys.js` for the planet's position, size and colour in each section.
 - `src/components/`: one file per section (Hero, About, Experience, Skills, Projects, Contact) plus shared pieces.
 - `src/lib/scroll.js`: smooth-scroll helpers and the scroll/pointer state the 3D scene reads every frame.

@@ -25,13 +25,13 @@ import {
 import { getExperienceYears } from "../lib/experience.js";
 import { placeholderIcon } from "./placeholderIcon";
 
-export const experienceYears = getExperienceYears();
+const experienceYears = getExperienceYears();
 
 export const profile = {
   firstName: "Richard",
   lastName: "Puig",
   role: "Full-Stack Software Engineer",
-  stack: [".NET Core", "Angular", "SQL Server"],
+  intro: `I’ve spent ${experienceYears} years building Angular apps and .NET Core APIs backed by SQL Server.`,
   location: "Philippines",
   email: "puigrichardxx@gmail.com",
   cv: "/Richard-Puig-CV.pdf",
