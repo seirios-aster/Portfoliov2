@@ -124,7 +124,7 @@ const FLOATERS = [
   { shape: "sphere", r: 42, hx: 0.925, hy: 0.24, colors: [C.violet, C.pink, C.cyan] },
   { shape: "ring", r: 54, hx: 0.93, hy: 0.66, colors: [C.cyan, C.blue, C.violet] },
   { shape: "capsule", r: 46, hx: 0.06, hy: 0.74, colors: [C.pink, C.violet, C.cyan] },
-  { shape: "box", r: 38, hx: 0.88, hy: 0.9, colors: [C.emerald, C.cyan, C.violet] },
+  { shape: "box", r: 38, hx: 0.86, hy: 0.72, colors: [C.emerald, C.cyan, C.violet] },
   { shape: "sphere", r: 26, hx: 0.15, hy: 0.93, colors: [C.cyan, C.pink, C.violet] },
   { shape: "torus", r: 30, hx: 0.82, hy: 0.42, colors: [C.violet, C.cyan, C.pink] },
 ];
@@ -164,16 +164,18 @@ const Floaters = ({ reduced, mobile, geos }) => {
       const o = outer.current[i];
       if (!o) return;
       o.position.set((b.x - size.width / 2) * k, -(b.y - size.height / 2) * k, 0);
-      o.scale.setScalar(b.r * k);
+      o.scale.setScalar(b.r * k * (1 - b.soft * 0.12));
       o.rotation.z = -b.angle;
       if (!reduced) {
         inner.current[i].rotation.x = Math.sin(t * 0.2 + b.seed * 7) * 0.6;
         inner.current[i].rotation.y += d * (0.14 + b.seed * 0.05);
       }
       // Fade a little while it slips behind a card, brighten while held.
-      const target = b.ghost ? 0.4 : b.held ? 1.2 : 1;
+      // Near the Ask Bu button it fades and goes soft, as if pulled into the horizon.
+      const target = (b.ghost ? 0.4 : b.held ? 1.2 : 1) * (1 - b.soft * 0.5);
       for (const m of mats[i]) {
         m.uniforms.uOpacity.value = damp(m.uniforms.uOpacity.value, target, 5, d);
+        m.uniforms.uSoft.value = b.soft;
         m.uniforms.uTime.value = t;
       }
     });

@@ -25,7 +25,6 @@ const useActiveSection = () => {
 const go = (e, id, after) => {
   e.preventDefault();
   scrollToId(id);
-  history.replaceState(null, "", id === "top" ? "/" : `#${id}`);
   after?.();
 };
 

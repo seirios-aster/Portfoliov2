@@ -150,14 +150,23 @@ const BuChat = () => {
     }
   }, [messages]);
 
+  // Follow the conversation only after the visitor sends something, and only
+  // inside the chat's own message list. This never moves the page itself.
+  const follow = useRef(false);
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  }, [messages, busy]);
+    if (!open) follow.current = false;
+  }, [open]);
+  useEffect(() => {
+    const el = log.current;
+    if (!open || !follow.current || !el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [open, messages, busy]);
 
   const ask = useCallback(
     async (q) => {
       const text = q.trim().slice(0, MAX_LEN);
       if (!text || busy) return;
+      follow.current = true;
       const history = [...messages, { role: "user", content: text }];
       setMessages([...history, { role: "assistant", content: "" }]);
       setBusy(true);
@@ -201,19 +210,17 @@ const BuChat = () => {
   }, [open, pending, busy, ask]);
 
   useEffect(() => {
+    // No focus is moved into the chat when it opens: on phones that can scroll the
+    // page itself. The visitor taps or clicks into the input when they're ready.
     if (!open) return;
-    const t = setTimeout(() => field.current?.focus(), 80);
     const onKey = (e) => e.key === "Escape" && closeChat();
     window.addEventListener("keydown", onKey);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
   const close = () => {
     closeChat();
-    setTimeout(() => fab.current?.focus(), 50);
+    setTimeout(() => fab.current?.focus({ preventScroll: true }), 50);
   };
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -224,23 +231,39 @@ const BuChat = () => {
     <>
       <AnimatePresence>
         {!open && !touring && (
-          <motion.button
-            ref={fab}
-            type='button'
-            onClick={() => openChat()}
+          <motion.div
+            key='fab'
+            className='bu-horizon fixed bottom-5 right-5 z-40'
+            data-horizon=''
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ delay: 0.2 }}
-            className='fixed bottom-5 right-5 z-40 flex items-center gap-2.5 rounded-full border border-white/20 bg-[#151a24]/95 py-1.5 pl-1.5 pr-5 font-semibold text-white shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur transition hover:-translate-y-0.5 hover:border-cyan-300/60'
-            aria-label='Ask Bu a question about Richard'
           >
-            <span className='bu-avatar h-11 w-11 bg-gradient-to-b from-bu-cream to-[#e7e1d4]'>
-              <BuRig ref={fabBu} decorative className='absolute left-1/2 top-[6%] w-[150%] -translate-x-1/2' />
-            </span>
-            Ask Bu
-            <span className='h-2 w-2 rounded-full bg-violet-300' aria-hidden='true' />
-          </motion.button>
+            <i className='bu-ripple' aria-hidden='true' />
+            <i className='bu-ripple bu-ripple-2' aria-hidden='true' />
+            <button
+              ref={fab}
+              type='button'
+              onClick={() => openChat()}
+              className='relative z-[1] flex items-center gap-2.5 rounded-full bg-[#151a24] py-1.5 pl-1.5 pr-5 font-semibold text-white shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)] transition hover:bg-[#1b2130]'
+              aria-label='Ask Bu a question about Richard'
+            >
+              <span className='bu-avatar h-11 w-11 bg-gradient-to-b from-bu-cream to-[#e7e1d4]'>
+                <BuRig ref={fabBu} decorative className='absolute left-1/2 top-[6%] w-[150%] -translate-x-1/2' />
+              </span>
+              Ask Bu
+              <span className='h-2 w-2 rounded-full bg-violet-300' aria-hidden='true' />
+            </button>
+            <svg className='bu-lens-defs' aria-hidden='true' focusable='false'>
+              <filter id='bu-lens' x='-30%' y='-120%' width='160%' height='340%'>
+                <feTurbulence type='fractalNoise' baseFrequency='0.012 0.06' numOctaves='2' seed='7'>
+                  <animate attributeName='baseFrequency' dur='14s' values='0.012 0.06;0.016 0.08;0.012 0.06' repeatCount='indefinite' />
+                </feTurbulence>
+                <feDisplacementMap in='SourceGraphic' scale='9' xChannelSelector='R' yChannelSelector='G' />
+              </filter>
+            </svg>
+          </motion.div>
         )}
       </AnimatePresence>
 

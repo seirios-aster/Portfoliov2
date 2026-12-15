@@ -15,6 +15,9 @@ export const TUNING = {
   wallBounce: 0.55,
   pointerBounce: 0.6,
   follow: 22, // how tightly a held body follows the pointer
+  horizonReach: 120, // px around the Ask Bu button where objects start to soften
+  horizonDrag: 7, // extra drag at the button's edge
+  horizonPull: 260, // gentle pull toward the button's edge
   ghostDepth: 0.9, // overlap (as a share of the radius) past which a body slips behind a page element
 };
 
@@ -36,6 +39,7 @@ export const createWorld = (defs, width, height) => ({
     av: 0,
     ghost: false,
     held: false,
+    soft: 0, // 0..1, how close it is to the Ask Bu button's event horizon
   })),
 });
 
@@ -221,9 +225,54 @@ const collideWalls = (w, b) => {
 };
 
 // input: { rects: [{x,y,w,h,vx,vy}], pointer: {x,y,vx,vy,r} | null, hold: {index,x,y} | null }
+// The Ask Bu button's "event horizon": inside its reach a body slows down, is
+// drawn gently toward the edge and is softened (b.soft drives the look). It can't
+// enter the button: it settles against the edge with almost no bounce.
+const horizon = (b, rects, h) => {
+  let soft = 0;
+  for (const r of rects) {
+    const cx = clamp(b.x, r.x, r.x + r.w);
+    const cy = clamp(b.y, r.y, r.y + r.h);
+    const dx = b.x - cx;
+    const dy = b.y - cy;
+    const d = Math.hypot(dx, dy);
+    const gap = d - b.r;
+    const reach = TUNING.horizonReach;
+    if (gap > reach) continue;
+    const s = clamp(1 - gap / reach, 0, 1);
+    soft = Math.max(soft, s);
+    if (b.held) continue;
+    const k = Math.exp(-TUNING.horizonDrag * s * h);
+    b.vx *= k;
+    b.vy *= k;
+    b.av *= k;
+    if (d > 0.001) {
+      const nx = dx / d;
+      const ny = dy / d;
+      if (gap < 0) {
+        // Touching: rest on the edge, keep only a little of the push back.
+        b.x = cx + nx * b.r;
+        b.y = cy + ny * b.r;
+        const vn = b.vx * nx + b.vy * ny;
+        if (vn < 0) {
+          b.vx -= vn * nx * 1.15;
+          b.vy -= vn * ny * 1.15;
+        }
+      } else {
+        b.vx -= nx * TUNING.horizonPull * s * s * h;
+        b.vy -= ny * TUNING.horizonPull * s * s * h;
+      }
+    } else {
+      // Centre inside the button: lift it out above.
+      b.y = r.y - b.r;
+    }
+  }
+  return soft;
+};
+
 export const stepWorld = (w, dt, input = {}) => {
   if (!(dt > 0)) return;
-  const { rects = [], pointer = null, hold = null } = input;
+  const { rects = [], pointer = null, hold = null, horizons = [] } = input;
   w.bodies.forEach((b, i) => {
     b.held = !!hold && hold.index === i;
   });
@@ -239,8 +288,14 @@ export const stepWorld = (w, dt, input = {}) => {
       if (pointer && !b.held) collidePointer(b, pointer);
       const overlapping = collideRects(b, rects);
       if (b.ghost && !overlapping) b.ghost = false;
+      b.softTarget = horizons.length ? horizon(b, horizons, h) : 0;
       collideWalls(w, b);
     }
+  }
+  // Ease the softness in and out so the look never pops.
+  for (const b of w.bodies) {
+    const t = b.softTarget ?? 0;
+    b.soft += (t - b.soft) * (1 - Math.exp(-(t > b.soft ? 6 : 2.5) * dt));
   }
 };
 
