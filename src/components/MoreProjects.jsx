@@ -96,7 +96,7 @@ const MoreProjects = ({ open, projects, onClose, returnFocusRef }) => {
                 </svg>
               </button>
             </div>
-            <ul className='grid gap-5 overflow-y-auto overscroll-contain p-6 sm:grid-cols-2 sm:p-8' data-lenis-prevent=''>
+            <ul className='grid gap-5 overflow-y-auto overscroll-contain p-6 sm:grid-cols-2 sm:p-8'>
               {projects.map((p) => (
                 <li key={p.name} className='card flex flex-col !p-0'>
                   <div className='aspect-[16/7] overflow-hidden rounded-t-[1.4rem]'>

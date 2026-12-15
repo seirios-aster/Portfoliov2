@@ -125,7 +125,6 @@ const useRemarks = (enabled) => {
 
 const BuChat = () => {
   const open = useBu((s) => s.chatOpen);
-  const touring = useBu((s) => s.tour >= 0);
   const pending = useBu((s) => s.pending);
   const [messages, setMessages] = useState(load);
   const [busy, setBusy] = useState(false);
@@ -137,7 +136,7 @@ const BuChat = () => {
   const bu = useRef(null);
   const abort = useRef(null);
   const fabBu = useRef(null);
-  const remark = useRemarks(!open && !touring);
+  const remark = useRemarks(!open);
   useEffect(() => {
     if (remark) fabBu.current?.hello(1800);
   }, [remark]);
@@ -230,11 +229,10 @@ const BuChat = () => {
   return (
     <>
       <AnimatePresence>
-        {!open && !touring && (
+        {!open && (
           <motion.div
             key='fab'
             className='bu-horizon fixed bottom-5 right-5 z-40'
-            data-horizon=''
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
@@ -260,7 +258,7 @@ const BuChat = () => {
       </AnimatePresence>
 
       <AnimatePresence>
-        {remark && !open && !touring && (
+        {remark && !open && (
           <motion.p
             key={remark.id}
             aria-hidden='true'
@@ -286,7 +284,6 @@ const BuChat = () => {
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
             style={{ transformOrigin: "bottom right" }}
             className='fixed bottom-3 right-3 z-[55] flex h-[min(620px,calc(100svh-1.5rem))] w-[min(400px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[26px] border border-white/15 bg-[#10131c] shadow-[0_30px_80px_-20px_#000] sm:bottom-5 sm:right-5'
-            data-lenis-prevent
           >
             <header className='relative flex items-center gap-3 border-b border-white/10 py-3 pl-3 pr-3'>
               <div className='bu-avatar h-14 w-14 bg-gradient-to-b from-bu-cream to-[#e7e1d4]'>

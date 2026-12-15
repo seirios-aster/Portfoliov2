@@ -2,12 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Lenis smooth scroll */
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
-.lenis.lenis-stopped { overflow: hidden; }
-
 @layer base {
   html { background: #07080f; color-scheme: dark; }
   body { @apply bg-ink font-sans text-white/80 antialiased; }
@@ -167,8 +161,8 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 /* Ask Bu button: an "event horizon". A thin ring of light turns slowly around the
-   button, its glow is bent by a soft lensing filter, and dark ripples spread out
-   from the edge. Floating objects that drift close get softened (see floatInput). */
+   button, a soft glow breathes behind it, and dark ripples spread out
+   from the edge. */
 @property --bh-a {
   syntax: "<angle>";
   inherits: false;
@@ -240,8 +234,6 @@ html.lenis, html.lenis body { height: auto; }
   18% { opacity: 0.9; }
   100% { transform: scale(1.12, 1.6); opacity: 0; }
 }
-/* An object being pulled in: the horizon flares a little. */
-.bu-horizon.is-pulling::after { animation: none; opacity: 0.95; }
 /* Keyboard focus: the rim steadies and brightens so the focus stays easy to see. */
 .bu-horizon:has(:focus-visible)::before { animation-duration: 24s; filter: brightness(1.4); }
 @media (prefers-reduced-motion: reduce) {

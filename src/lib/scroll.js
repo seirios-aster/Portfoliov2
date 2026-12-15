@@ -8,23 +8,26 @@ export const scrollState = {
 
 export const pointer = { x: 0, y: 0 }; // -1..1, from the window (canvas ignores pointer events)
 
-let lenis = null;
-export const setLenis = (instance) => {
-  lenis = instance;
-};
-
 export const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const scrollToId = (id) => {
   const el = id === "top" ? document.body : document.getElementById(id);
   if (!el) return;
-  if (lenis) lenis.scrollTo(id === "top" ? 0 : el, { offset: 0, duration: 1.4 });
-  else window.scrollTo({ top: id === "top" ? 0 : el.getBoundingClientRect().top + window.scrollY, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  window.scrollTo({ top: id === "top" ? 0 : el.getBoundingClientRect().top + window.scrollY, behavior: prefersReducedMotion() ? "auto" : "smooth" });
 };
 
 // Which section is under the middle of the viewport, as a float.
+// Reading element positions forces a layout, so it runs at most once per frame.
+let queued = false;
 export const updateScrollState = () => {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(measureScroll);
+};
+
+const measureScroll = () => {
+  queued = false;
   const mid = window.innerHeight * 0.5;
   let section = 0;
   for (let i = 0; i < SECTION_IDS.length; i++) {
@@ -40,8 +43,7 @@ export const updateScrollState = () => {
   scrollState.progress = max > 0 ? window.scrollY / max : 0;
 };
 
-// Pause page scrolling (and Lenis) while a dialog is open.
+// Pause page scrolling while a dialog is open.
 export const lockScroll = (locked) => {
-  if (lenis) (locked ? lenis.stop() : lenis.start());
   document.documentElement.style.overflow = locked ? "hidden" : "";
 };
