@@ -31,10 +31,10 @@ const go = (e, id, after) => {
 
 const Socials = ({ className = "" }) => (
   <div className={`flex items-center gap-1.5 ${className}`}>
-    <a href={profile.github} target='_blank' rel='noopener noreferrer' aria-label='GitHub (opens in a new tab)' className='glass grid h-10 w-10 place-items-center rounded-full text-white/75 transition hover:text-white'>
+    <a href={profile.github} target='_blank' rel='noopener noreferrer' aria-label='GitHub (opens in a new tab)' className='grid h-10 w-10 place-items-center rounded-full text-white/70 transition-colors duration-300 hover:bg-white/[0.06] hover:text-white'>
       <GitHub width={18} height={18} />
     </a>
-    <a href={profile.linkedin} target='_blank' rel='noopener noreferrer' aria-label='LinkedIn (opens in a new tab)' className='glass grid h-10 w-10 place-items-center rounded-full text-white/75 transition hover:text-white'>
+    <a href={profile.linkedin} target='_blank' rel='noopener noreferrer' aria-label='LinkedIn (opens in a new tab)' className='grid h-10 w-10 place-items-center rounded-full text-white/70 transition-colors duration-300 hover:bg-white/[0.06] hover:text-white'>
       <LinkedIn width={18} height={18} />
     </a>
   </div>
