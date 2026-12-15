@@ -116,8 +116,13 @@ const Nav = () => {
         initial={{ y: -40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${scrolled ? "border-b border-white/[0.06] bg-ink/70 backdrop-blur-xl" : ""}`}
+        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter] duration-500 ${scrolled ? "bg-ink/60 backdrop-blur-xl" : "bg-transparent backdrop-blur-0"}`}
       >
+        {/* No border at the top of the page; a faint line fades in once you scroll. */}
+        <span
+          aria-hidden='true'
+          className={`pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent transition-opacity duration-500 ${scrolled ? "opacity-100" : "opacity-0"}`}
+        />
         <div className={`mx-auto flex max-w-7xl items-center justify-between px-5 transition-all duration-500 sm:px-8 ${scrolled ? "py-3" : "py-5"}`}>
           <a href='/' onClick={(e) => go(e, "top")} className='group flex items-center gap-3' aria-label={`${profile.firstName} ${profile.lastName}, back to top`}>
             <span className='grid h-10 w-10 place-items-center rounded-xl border border-white/15 bg-white/5 font-display text-sm font-bold text-white backdrop-blur-md transition group-hover:border-white/40'>
