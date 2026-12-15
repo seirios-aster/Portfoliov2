@@ -4,7 +4,7 @@ const A = {
   stack:
     "Mostly C# and .NET Core APIs, Angular with TypeScript, and SQL Server. Around that: Azure Functions, Azure DevOps, GitHub Actions and Jenkins. On side projects he's used React, React Native with Expo, three.js and the Claude API.",
   buhat:
-    "Buhat is Richard's own lifting and meal coach app, live at buhat.app. It builds a training and meal plan from a minute of questions, has Filipino food built in, and syncs with COROS watches. I'm its mascot too, but on this site I'm just his guide, so I can't see anyone's Buhat data.",
+    "Buhat is Richard's own lifting and meal coach app. It's built for phones, Android and iPhone; the web version at buhat.app is mainly for quick demos. It builds a training and meal plan from a minute of questions, has Filipino food built in, and syncs with COROS watches. I'm its mascot too, but on this site I'm just his guide, so I can't see anyone's Buhat data.",
   work: "Since October 2024 he's been a software developer at UnifiedAR, a US company. He builds features on a customer payments platform, like AutoPay, saved payment methods and confirmation emails, across .NET Core, Azure Functions, SQL Server and Angular, and rolls them out behind feature flags.",
   exp: "4+ years across 4 companies: UnifiedAR, Flat Planet, VeritasPay and Ducen Infotek. The full timeline is in the Experience section.",
   ai: "He uses AI tools every day to code, debug and test. He also built Buhat's coach chat in TypeScript on the Claude API, using retrieval so answers come from the user's own plan.",

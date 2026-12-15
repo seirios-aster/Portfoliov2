@@ -21,6 +21,15 @@ const Featured = ({ p, i }) => (
       <div className='p-6 sm:p-8'>
         <h3 className='font-display text-2xl font-semibold text-white sm:text-3xl'>{p.name}</h3>
         <p className='mt-3 leading-relaxed text-white/65'>{p.description}</p>
+        {p.note && (
+          <p className='mt-4 flex items-start gap-2.5 rounded-2xl border border-cyan-300/25 bg-cyan-300/[0.06] px-4 py-3 text-sm leading-snug text-cyan-100/90'>
+            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' className='mt-0.5 shrink-0 text-cyan-300' aria-hidden='true'>
+              <rect x='6' y='2' width='12' height='20' rx='2.5' />
+              <path d='M11 18h2' />
+            </svg>
+            <span>{p.note}</span>
+          </p>
+        )}
         <Tags tags={p.tags} />
         <Links p={p} />
       </div>
