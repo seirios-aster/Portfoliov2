@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { profile } from "../constants";
 import { ArrowUpRight, Check, Copy, Download, GitHub, LinkedIn, Mail } from "./Icons";
-import { Reveal } from "./Reveal";
+import { Reveal, SectionBody } from "./Reveal";
 
 const Contact = () => {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -48,7 +48,7 @@ const Contact = () => {
 
   return (
     <section id='contact' className='section' aria-labelledby='contact-title'>
-      <div className='container-page grid gap-12 lg:grid-cols-2 lg:gap-16'>
+      <SectionBody className='grid gap-12 lg:grid-cols-2 lg:gap-16'>
         <div>
           <Reveal>
             <p className='eyebrow'>
@@ -118,7 +118,7 @@ const Contact = () => {
             </p>
           </form>
         </Reveal>
-      </div>
+      </SectionBody>
     </section>
   );
 };

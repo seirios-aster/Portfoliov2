@@ -1,4 +1,4 @@
-import { MotionConfig } from "framer-motion";
+import { MotionConfig, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import Lenis from "lenis";
 import { useEffect } from "react";
 
@@ -60,6 +60,14 @@ const useSmoothScroll = () => {
   }, []);
 };
 
+// A thin lime line across the top that fills as you read down the page.
+const ScrollProgress = () => {
+  const { scrollYProgress } = useScroll();
+  const smooth = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.3 });
+  const reduce = useReducedMotion();
+  return <motion.div className='scroll-progress' style={{ scaleX: reduce ? scrollYProgress : smooth }} aria-hidden='true' />;
+};
+
 const App = () => {
   useSmoothScroll();
   return (
@@ -67,6 +75,7 @@ const App = () => {
       <a href='#projects' className='skip-link'>
         Skip to content
       </a>
+      <ScrollProgress />
       <Background />
       <Nav />
       <main className='relative z-10'>

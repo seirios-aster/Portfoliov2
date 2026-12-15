@@ -1,4 +1,4 @@
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from "framer-motion";
 
 import { useRef } from "react";
 
@@ -23,10 +23,25 @@ const fade = (delay) => ({ initial: { opacity: 0, y: 20 }, animate: { opacity: 1
 // Bu greets visitors and offers the tour. He's the mascot from Buhat, here only as a guide.
 const BuStage = () => {
   const bu = useRef(null);
+  const reduce = useReducedMotion();
+  // Bu sways with how fast you scroll, and waves again when you come back up.
+  const { scrollY } = useScroll();
+  const velocity = useSpring(useVelocity(scrollY), { stiffness: 120, damping: 24 });
+  const rotate = useTransform(velocity, [-2500, 0, 2500], [-7, 0, 7], { clamp: true });
+  const lean = useTransform(velocity, [-2500, 0, 2500], [-10, 0, 14], { clamp: true });
+  const away = useRef(false);
+  useMotionValueEvent(scrollY, "change", (v) => {
+    if (v > 700) away.current = true;
+    else if (v < 120 && away.current) {
+      away.current = false;
+      bu.current?.hello(2600);
+    }
+  });
   return (
     <motion.div {...fade(0.6)} className='relative mx-auto w-full max-w-[520px] lg:mx-0 lg:justify-self-end'>
       <div className='relative aspect-square'>
         <div className='absolute inset-[10%_6%_4%] rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(205,244,100,0.28),rgba(126,240,196,0.08)_55%,transparent_72%)]' aria-hidden='true' />
+        <motion.div style={reduce ? undefined : { rotate, y: lean }} className='absolute inset-0 origin-bottom'>
         <BuRig
           ref={bu}
           follow
@@ -36,6 +51,7 @@ const BuStage = () => {
           label='Bu, a friendly cartoon dog in a lime shirt, waving hello'
           onClick={() => bu.current?.hello()}
         />
+        </motion.div>
         <motion.div
           initial={{ opacity: 0, y: 12, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}

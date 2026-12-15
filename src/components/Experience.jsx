@@ -2,7 +2,7 @@ import { motion, useScroll, useSpring } from "framer-motion";
 import { useRef } from "react";
 
 import { experiences } from "../constants";
-import { Reveal, SectionHeading } from "./Reveal";
+import { Reveal, SectionBody, SectionHeading } from "./Reveal";
 
 const Logo = ({ job }) => (
   <span className='grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-lg shadow-black/30'>
@@ -21,7 +21,7 @@ const Experience = () => {
 
   return (
     <section id='experience' className='section' aria-labelledby='experience-title'>
-      <div className='container-page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
+      <SectionBody className='grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
         <div className='lg:sticky lg:top-28 lg:self-start'>
           <SectionHeading index={3} eyebrow='Experience' title={<span id='experience-title'>Where I've</span>} accent='worked'>
             Four companies since 2022, from a Philippine startup to a US product team. Mostly .NET Core, Angular and SQL Server, owning features from the database to the UI.
@@ -83,7 +83,7 @@ const Experience = () => {
             ))}
           </ol>
         </div>
-      </div>
+      </SectionBody>
     </section>
   );
 };

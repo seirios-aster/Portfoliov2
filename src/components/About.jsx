@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { education, profile, stats } from "../constants";
 import { Download } from "./Icons";
-import { Reveal, SectionHeading } from "./Reveal";
+import { Reveal, SectionBody, SectionHeading } from "./Reveal";
 
 // Each word brightens as the paragraph scrolls through the viewport.
 const Word = ({ children, range, progress }) => {
@@ -52,7 +52,7 @@ const Counter = ({ value, suffix }) => {
 
 const About = () => (
   <section id='about' className='section' aria-labelledby='about-title'>
-    <div className='container-page'>
+    <SectionBody>
       <SectionHeading index={2} eyebrow='About' title={<span id='about-title'>A bit</span>} accent='about me' />
       <div className='max-w-4xl'>
         <ScrollWords text={profile.summary} />
@@ -79,7 +79,7 @@ const About = () => (
           </a>
         </Reveal>
       </div>
-    </div>
+    </SectionBody>
   </section>
 );
 

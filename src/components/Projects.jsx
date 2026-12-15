@@ -1,8 +1,10 @@
+import { useRef } from "react";
+
 import { highlights, projects } from "../constants";
 import { openChat, startTour } from "../lib/bu";
 import BuRig from "./bu/BuRig";
 import { ArrowUpRight, GitHub } from "./Icons";
-import { Reveal, SectionHeading } from "./Reveal";
+import { Reveal, SectionBody, SectionHeading, Stagger, StaggerItem } from "./Reveal";
 import TiltCard from "./TiltCard";
 
 const AskBu = ({ q }) => (
@@ -29,13 +31,13 @@ const Links = ({ p }) => (
 );
 
 const Tags = ({ tags }) => (
-  <ul className='mt-5 flex flex-wrap gap-2' aria-label='Built with'>
+  <Stagger as='ul' gap={0.04} delay={0.2} className='mt-5 flex flex-wrap gap-2' aria-label='Built with'>
     {tags.map((t) => (
-      <li key={t} className='chip'>
+      <StaggerItem as='li' key={t} className='chip chip-hover'>
         {t}
-      </li>
+      </StaggerItem>
     ))}
-  </ul>
+  </Stagger>
 );
 
 const Body = ({ p, big }) => (
@@ -93,7 +95,7 @@ const PaymentsArt = () => (
   </div>
 );
 
-const SiteArt = () => (
+const SiteArt = ({ buRef }) => (
   <div className='relative grid h-[250px] grid-cols-[1fr_auto] items-end gap-2 overflow-hidden bg-[radial-gradient(circle_at_75%_60%,rgba(205,244,100,0.22),transparent_60%),linear-gradient(160deg,#141826,#0b0e17)] px-6 pt-6'>
     <div className='self-center' aria-hidden='true'>
       <p className='font-display text-2xl font-bold leading-tight text-white'>
@@ -110,19 +112,32 @@ const SiteArt = () => (
       >
         Want a tour?
       </button>
-      <BuRig decorative className='mt-8 w-36 sm:w-40' />
+      <BuRig ref={buRef} decorative className='mt-8 w-36 sm:w-40' />
     </div>
   </div>
 );
 
-const Highlight = ({ p, art, i }) => (
+const Highlight = ({ p, art, i, onEnter }) => (
   <Reveal delay={i * 0.1}>
-    <TiltCard className='card group flex h-full flex-col overflow-hidden !p-0'>
+    <TiltCard onPointerEnter={onEnter} className='card group flex h-full flex-col overflow-hidden !p-0'>
       <div className='overflow-hidden rounded-t-[1.4rem] border-b border-white/10'>{art}</div>
       <Body p={p} />
     </TiltCard>
   </Reveal>
 );
+
+// Bu waves when you point at the card about this site.
+const SiteHighlight = ({ i }) => {
+  const bu = useRef(null);
+  const last = useRef(0);
+  const onEnter = () => {
+    const now = Date.now();
+    if (now - last.current < 4000) return;
+    last.current = now;
+    bu.current?.hello(2200);
+  };
+  return <Highlight p={highlights.site} art={<SiteArt buRef={bu} />} i={i} onEnter={onEnter} />;
+};
 
 const GeneratedCover = ({ p }) => (
   <div className='relative h-full w-full overflow-hidden' style={{ background: `linear-gradient(135deg, ${p.accent[0]}, ${p.accent[1]})` }}>
@@ -155,14 +170,14 @@ const Small = ({ p, i }) => (
 
 const Projects = () => (
   <section id='projects' className='section' aria-labelledby='projects-title'>
-    <div className='container-page'>
+    <SectionBody>
       <SectionHeading index={1} eyebrow='Selected work' title={<span id='projects-title'>Things I've</span>} accent='built'>
         From a fitness app with an AI coach to payments at work, and this site with Bu as your guide.
       </SectionHeading>
       <div className='grid gap-6 lg:grid-cols-2'>
         <BuhatCard />
         <Highlight p={highlights.payments} art={<PaymentsArt />} i={1} />
-        <Highlight p={highlights.site} art={<SiteArt />} i={2} />
+        <SiteHighlight i={2} />
       </div>
 
       <Reveal>
@@ -173,7 +188,7 @@ const Projects = () => (
           <Small key={p.name} p={p} i={i} />
         ))}
       </div>
-    </div>
+    </SectionBody>
   </section>
 );
 

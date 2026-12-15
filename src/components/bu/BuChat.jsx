@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { closeChat, openChat, takePending, useBu } from "../../lib/bu";
-import { prefersReducedMotion } from "../../lib/scroll";
+import { SECTION_IDS, prefersReducedMotion } from "../../lib/scroll";
 import { ArrowUp, Close } from "../Icons";
 import BuRig from "./BuRig";
 import { offlineAnswer } from "./offlineAnswers";
@@ -80,6 +80,49 @@ const Bubble = ({ role, children }) => (
   </div>
 );
 
+// What Bu says, once per visit, as each section comes into view.
+const REMARKS = {
+  projects: "These are his favorites. Point at a card!",
+  about: "Here's a bit about Richard.",
+  experience: "And here's where he's worked.",
+  skills: "His toolbox. That's a lot of logos!",
+  contact: "Want to say hi? I can answer questions too.",
+};
+
+const useRemarks = (enabled) => {
+  const [remark, setRemark] = useState(null);
+  const seen = useRef(new Set());
+  useEffect(() => {
+    if (!enabled) {
+      setRemark(null);
+      return;
+    }
+    let hide = 0;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const id = e.target.id;
+          if (!e.isIntersecting || !REMARKS[id] || seen.current.has(id)) continue;
+          seen.current.add(id);
+          setRemark({ id, text: REMARKS[id] });
+          clearTimeout(hide);
+          hide = setTimeout(() => setRemark(null), 3600);
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px" }
+    );
+    SECTION_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => {
+      io.disconnect();
+      clearTimeout(hide);
+    };
+  }, [enabled]);
+  return remark;
+};
+
 const BuChat = () => {
   const open = useBu((s) => s.chatOpen);
   const touring = useBu((s) => s.tour >= 0);
@@ -93,6 +136,11 @@ const BuChat = () => {
   const fab = useRef(null);
   const bu = useRef(null);
   const abort = useRef(null);
+  const fabBu = useRef(null);
+  const remark = useRemarks(!open && !touring);
+  useEffect(() => {
+    if (remark) fabBu.current?.hello(1800);
+  }, [remark]);
 
   useEffect(() => {
     try {
@@ -187,12 +235,28 @@ const BuChat = () => {
             className='fixed bottom-5 right-5 z-40 flex items-center gap-2.5 rounded-full border border-white/20 bg-[#151a24]/95 py-1.5 pl-1.5 pr-5 font-semibold text-white shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur transition hover:-translate-y-0.5 hover:border-bu-lime/60'
             aria-label='Ask Bu a question about Richard'
           >
-            <span className='bu-avatar h-11 w-11'>
-              <img src='/bu/face.webp' alt='' />
+            <span className='bu-avatar h-11 w-11 bg-gradient-to-b from-bu-cream to-[#e7e1d4]'>
+              <BuRig ref={fabBu} decorative className='absolute left-1/2 top-[6%] w-[150%] -translate-x-1/2' />
             </span>
             Ask Bu
             <span className='h-2 w-2 rounded-full bg-bu-mint' aria-hidden='true' />
           </motion.button>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {remark && !open && !touring && (
+          <motion.p
+            key={remark.id}
+            aria-hidden='true'
+            className='bu-peek origin-bottom-right'
+            initial={{ opacity: 0, y: 10, scale: 0.85 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 320, damping: 22 }}
+          >
+            {remark.text}
+          </motion.p>
         )}
       </AnimatePresence>
 
