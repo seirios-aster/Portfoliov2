@@ -51,12 +51,15 @@ const Orbs = () => {
 const Background = () => {
   const [webgl] = useState(hasWebGL);
   const [ready, setReady] = useState(false);
+  const [gone, setGone] = useState(false);
 
   return (
     <div aria-hidden='true' className='pointer-events-none fixed inset-0 z-0 overflow-hidden'>
       <div className='bg-aurora absolute inset-0' />
       <Orbs />
-      <div className={`css-blob transition-opacity duration-1000 ${ready ? "opacity-0" : "opacity-100"}`} />
+      {/* The blurred stand-in for the 3D scene. Removed once the scene shows, so its
+          animated blur stops costing anything. */}
+      {!gone && <div onTransitionEnd={() => ready && setGone(true)} className={`css-blob transition-opacity duration-1000 ${ready ? "opacity-0" : "opacity-100"}`} />}
       {webgl && (
         <SceneBoundary>
           <Suspense fallback={null}>

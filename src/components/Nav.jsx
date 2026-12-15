@@ -40,20 +40,32 @@ const Socials = ({ className = "" }) => (
 );
 
 // A slim rail on the right with a dot for each section. The line fills as
-// you scroll and the dot for the current section glows.
+// you scroll and the dot for the current section glows. On phones it sits
+// right at the edge with finger-sized tap areas, and the section's name shows
+// for a moment when you tap a dot or scroll into a new section, then hides so
+// it doesn't cover the text.
 const SideRail = ({ active }) => {
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.3 });
+  const [flash, setFlash] = useState(false);
+
+  useEffect(() => {
+    if (active === "top") return undefined;
+    setFlash(true);
+    const t = setTimeout(() => setFlash(false), 1600);
+    return () => clearTimeout(t);
+  }, [active]);
+
   return (
-    <nav aria-label='Sections' className='group/rail fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 md:block lg:right-6'>
-      <span aria-hidden='true' className='absolute bottom-2 right-[5px] top-2 w-px bg-white/15' />
+    <nav aria-label='Sections' className='group/rail fixed right-0 top-1/2 z-40 -translate-y-1/2 md:right-4 lg:right-6'>
+      <span aria-hidden='true' className='absolute bottom-5 right-[17px] top-5 w-px bg-white/15 md:bottom-2 md:right-[5px] md:top-2' />
       <motion.span
         aria-hidden='true'
         style={{ scaleY: reduce ? scrollYProgress : smooth }}
-        className='absolute bottom-2 right-[5px] top-2 w-px origin-top bg-gradient-to-b from-cyan-300 via-violet-300 to-pink-400'
+        className='absolute bottom-5 right-[17px] top-5 w-px origin-top bg-gradient-to-b from-cyan-300 via-violet-300 to-pink-400 md:bottom-2 md:right-[5px] md:top-2'
       />
-      <ul className='relative flex flex-col items-end gap-5'>
+      <ul className='relative flex flex-col items-end gap-0 md:gap-5'>
         {navLinks.map((l) => {
           const on = active === l.id;
           return (
@@ -62,13 +74,15 @@ const SideRail = ({ active }) => {
                 href={`#${l.id}`}
                 onClick={(e) => go(e, l.id)}
                 aria-current={on ? "true" : undefined}
-                className='flex items-center gap-3 rounded-full'
+                aria-label={l.label}
+                className='relative flex h-11 w-9 items-center justify-end rounded-full pr-3 md:h-auto md:w-auto md:pr-0'
               >
                 <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition duration-300 ${
+                  aria-hidden='true'
+                  className={`pointer-events-none absolute right-full top-1/2 mr-1 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs md:mr-3 font-medium transition duration-300 ${
                     on
-                      ? "border border-white/10 bg-ink/75 text-white opacity-100 backdrop-blur-md"
-                      : "translate-x-1.5 text-white/60 opacity-0 group-hover/rail:translate-x-0 group-hover/rail:opacity-100 group-focus-within/rail:translate-x-0 group-focus-within/rail:opacity-100"
+                      ? `border border-white/10 bg-ink/90 text-white ${flash ? "opacity-100" : "translate-x-1.5 opacity-0"} md:translate-x-0 md:opacity-100`
+                      : "translate-x-1.5 text-white/60 opacity-0 md:group-hover/rail:translate-x-0 md:group-hover/rail:opacity-100 md:group-focus-within/rail:translate-x-0 md:group-focus-within/rail:opacity-100"
                   }`}
                 >
                   {l.label}
@@ -115,7 +129,7 @@ const Nav = () => {
         initial={{ y: -40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter] duration-500 ${scrolled ? "bg-ink/60 backdrop-blur-xl" : "bg-transparent backdrop-blur-0"}`}
+        className={`fixed inset-x-0 top-0 z-50 transition-[background-color] duration-500 ${scrolled ? "bg-ink/85" : "bg-transparent"}`}
       >
         {/* No border at the top of the page; a faint line fades in once you scroll. */}
         <span
@@ -124,7 +138,7 @@ const Nav = () => {
         />
         <div className={`mx-auto flex max-w-7xl items-center justify-between px-5 transition-all duration-500 sm:px-8 ${scrolled ? "py-3" : "py-5"}`}>
           <a href='/' onClick={(e) => go(e, "top")} className='group flex items-center gap-3' aria-label={`${profile.firstName} ${profile.lastName}, back to top`}>
-            <span className='grid h-10 w-10 place-items-center rounded-xl border border-white/15 bg-white/5 font-display text-sm font-bold text-white backdrop-blur-md transition group-hover:border-white/40'>
+            <span className='grid h-10 w-10 place-items-center rounded-xl border border-white/15 bg-white/5 font-display text-sm font-bold text-white transition group-hover:border-white/40'>
               RP
             </span>
             <span className='hidden font-display text-sm font-semibold tracking-wide text-white/80 sm:block'>
@@ -162,7 +176,7 @@ const Nav = () => {
             role='dialog'
             aria-modal='true'
             aria-label='Menu'
-            className='fixed inset-0 z-[60] flex flex-col bg-ink/90 px-6 pb-10 pt-5 backdrop-blur-2xl md:hidden'
+            className='fixed inset-0 z-[60] flex flex-col bg-ink/[0.97] px-6 pb-10 pt-5 md:hidden'
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

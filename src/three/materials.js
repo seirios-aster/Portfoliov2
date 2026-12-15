@@ -65,7 +65,7 @@ export const makeGlass = ([a, b, c], back = false) =>
 
 // Shapes are sized to fit inside a circle of radius 1 so they match their physics bodies.
 export const makeGeometries = (mobile) => {
-  const q = mobile ? 0.6 : 1;
+  const q = mobile ? 0.5 : 0.75;
   const seg = (n) => Math.max(8, Math.round(n * q));
   const capsule = new THREE.CapsuleGeometry(0.4, 0.9, seg(16), seg(40));
   capsule.rotateZ(Math.PI / 4);

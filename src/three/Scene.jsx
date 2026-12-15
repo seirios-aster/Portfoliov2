@@ -3,8 +3,6 @@ import { Environment, Lightformer, MeshDistortMaterial, PerformanceMonitor } fro
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-import { attachInput } from "../lib/floatInput";
-import { createWorld, resizeWorld, stepWorld } from "../lib/physics";
 import { pointer, prefersReducedMotion, scrollState } from "../lib/scroll";
 import { makeDust, makeGeometries, makeGlass, makeGlowTexture } from "./materials";
 
@@ -53,8 +51,8 @@ const sample = (mobile) => {
   };
 };
 
-// The big iridescent blob that travels between sections, with a soft glow behind it.
-const Blob = ({ reduced }) => {
+// The big glossy blob that travels between sections, with a soft glow behind it.
+const Blob = ({ reduced, low }) => {
   const group = useRef();
   const mesh = useRef();
   const mat = useRef();
@@ -94,7 +92,7 @@ const Blob = ({ reduced }) => {
       </mesh>
       <group ref={group} scale={unit}>
         <mesh ref={mesh}>
-          <icosahedronGeometry args={[1, mobile ? 28 : 56]} />
+          <icosahedronGeometry args={[1, mobile || low ? 12 : 20]} />
           <MeshDistortMaterial
             ref={mat}
             color={KEYS[0].color}
@@ -102,11 +100,6 @@ const Blob = ({ reduced }) => {
             distort={0.34}
             roughness={0.08}
             metalness={0.2}
-            clearcoat={1}
-            clearcoatRoughness={0.08}
-            iridescence={1}
-            iridescenceIOR={1.35}
-            iridescenceThicknessRange={[120, 620]}
             envMapIntensity={1.45}
             transparent={mobile}
             opacity={mobile ? 0.55 : 1}
@@ -115,80 +108,6 @@ const Blob = ({ reduced }) => {
       </group>
     </>
   );
-};
-
-// The objects you can knock around. r is the radius in CSS pixels on a 1440px-wide screen,
-// hx/hy is the spot each one floats back to (fractions of the screen).
-const FLOATERS = [
-  { shape: "torus", r: 62, hx: 0.075, hy: 0.32, colors: [C.cyan, C.violet, C.pink] },
-  { shape: "sphere", r: 42, hx: 0.925, hy: 0.24, colors: [C.violet, C.pink, C.cyan] },
-  { shape: "ring", r: 54, hx: 0.93, hy: 0.66, colors: [C.cyan, C.blue, C.violet] },
-  { shape: "capsule", r: 46, hx: 0.06, hy: 0.74, colors: [C.pink, C.violet, C.cyan] },
-  { shape: "box", r: 38, hx: 0.86, hy: 0.72, colors: [C.emerald, C.cyan, C.violet] },
-  { shape: "sphere", r: 26, hx: 0.15, hy: 0.93, colors: [C.cyan, C.pink, C.violet] },
-  { shape: "torus", r: 30, hx: 0.82, hy: 0.42, colors: [C.violet, C.cyan, C.pink] },
-];
-
-const floaterDefs = (mobile, width) => {
-  const scale = mobile ? 0.62 : THREE.MathUtils.clamp(width / 1440, 0.8, 1.15);
-  return FLOATERS.slice(0, mobile ? 5 : FLOATERS.length).map((d, i) => ({ ...d, r: Math.round(d.r * scale), seed: i * 0.37 }));
-};
-
-const Floaters = ({ reduced, mobile, geos }) => {
-  const { size, viewport } = useThree();
-  const defs = useMemo(() => floaterDefs(mobile, size.width), [mobile]); // eslint-disable-line react-hooks/exhaustive-deps
-  const world = useMemo(() => createWorld(defs, size.width, size.height), [defs]); // eslint-disable-line react-hooks/exhaustive-deps
-  const mats = useMemo(() => defs.map((d) => [makeGlass(d.colors, true), makeGlass(d.colors)]), [defs]);
-  const outer = useRef([]);
-  const inner = useRef([]);
-  const input = useRef(null);
-
-  useEffect(() => resizeWorld(world, size.width, size.height), [world, size.width, size.height]);
-  useEffect(() => () => mats.flat().forEach((m) => m.dispose()), [mats]);
-  useEffect(() => {
-    if (reduced) return undefined;
-    const handle = attachInput(world, { mobile });
-    input.current = handle;
-    return () => {
-      handle.destroy();
-      input.current = null;
-    };
-  }, [world, reduced, mobile]);
-
-  useFrame((state, dt) => {
-    const d = Math.min(dt, 1 / 30);
-    if (input.current) stepWorld(world, d, input.current.frame(d));
-    const k = viewport.width / size.width;
-    const t = state.clock.elapsedTime;
-    world.bodies.forEach((b, i) => {
-      const o = outer.current[i];
-      if (!o) return;
-      o.position.set((b.x - size.width / 2) * k, -(b.y - size.height / 2) * k, 0);
-      o.scale.setScalar(b.r * k * (1 - b.soft * 0.12));
-      o.rotation.z = -b.angle;
-      if (!reduced) {
-        inner.current[i].rotation.x = Math.sin(t * 0.2 + b.seed * 7) * 0.6;
-        inner.current[i].rotation.y += d * (0.14 + b.seed * 0.05);
-      }
-      // Fade a little while it slips behind a card, brighten while held.
-      // Near the Ask Bu button it fades and goes soft, as if pulled into the horizon.
-      const target = (b.ghost ? 0.4 : b.held ? 1.2 : 1) * (1 - b.soft * 0.5);
-      for (const m of mats[i]) {
-        m.uniforms.uOpacity.value = damp(m.uniforms.uOpacity.value, target, 5, d);
-        m.uniforms.uSoft.value = b.soft;
-        m.uniforms.uTime.value = t;
-      }
-    });
-  });
-
-  return defs.map((def, i) => (
-    <group key={i} ref={(el) => (outer.current[i] = el)}>
-      <group ref={(el) => (inner.current[i] = el)} rotation={[def.seed * 2, def.seed * 5, 0]}>
-        <mesh geometry={geos[def.shape]} material={mats[i][0]} renderOrder={2} />
-        <mesh geometry={geos[def.shape]} material={mats[i][1]} renderOrder={3} />
-      </group>
-    </group>
-  ));
 };
 
 // A few dim glass shapes far behind everything, drifting slowly with a little parallax for depth.
@@ -278,37 +197,68 @@ const Dust = ({ count, reduced, pr }) => {
   return <points ref={ref} geometry={geo} material={mat} />;
 };
 
+// Draws at most 60 frames a second, even on 90 and 120 Hz screens (twice the work
+// for a background nobody can tell apart), and nothing at all while the tab is hidden.
+const FrameCap = ({ fps = 60 }) => {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    const step = 1000 / fps - 1;
+    const loop = (t) => {
+      raf = requestAnimationFrame(loop);
+      if (document.hidden || t - last < step) return;
+      last = t;
+      invalidate();
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [invalidate, fps]);
+  return null;
+};
+
+// Phones and lower-powered laptops get a lighter scene: fewer, simpler shapes and
+// a lower drawing resolution.
+const isLowPower = () => {
+  if (typeof navigator === "undefined") return false;
+  const cores = navigator.hardwareConcurrency || 8;
+  const memory = navigator.deviceMemory || 8;
+  return cores <= 4 || memory <= 4 || !!navigator.connection?.saveData;
+};
+
 const Scene = ({ onReady }) => {
   const reduced = prefersReducedMotion();
   const [mobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
-  const maxDpr = mobile ? 1.5 : 1.75;
+  const [low] = useState(isLowPower);
+  const maxDpr = mobile || low ? 1 : 1.5;
   const [dpr, setDpr] = useState(() => Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, maxDpr));
-  const geos = useMemo(() => makeGeometries(mobile), [mobile]);
+  const geos = useMemo(() => makeGeometries(mobile || low), [mobile, low]);
 
   useEffect(() => () => Object.values(geos).forEach((g) => g.dispose()), [geos]);
 
   return (
     <Canvas
       dpr={dpr}
+      frameloop='demand'
       camera={{ position: [0, 0, 6], fov: 45 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: !(mobile || low), alpha: true, powerPreference: "high-performance" }}
       onCreated={() => onReady?.()}
     >
+      <FrameCap />
       {/* Drop the resolution on slower devices so it stays smooth. */}
-      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(Math.min(window.devicePixelRatio || 1, maxDpr))} flipflops={3} onFallback={() => setDpr(1)} />
+      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(0.75, Math.min(d, 1) - 0.25))} onIncline={() => setDpr(Math.min(window.devicePixelRatio || 1, maxDpr))} flipflops={3} onFallback={() => setDpr(0.75)} />
       <ambientLight intensity={0.35} />
       <directionalLight position={[3, 4, 5]} intensity={1.2} />
       {/* Procedural studio lighting: no HDR download needed. */}
-      <Environment resolution={256} frames={1}>
+      <Environment resolution={mobile || low ? 128 : 256} frames={1}>
         <Lightformer form='ring' intensity={4} color={C.violet} position={[0, 3, -6]} scale={6} />
         <Lightformer form='rect' intensity={3} color={C.sky} position={[-6, 0, 2]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
         <Lightformer form='rect' intensity={3} color={C.pink} position={[6, -1, 2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
         <Lightformer form='circle' intensity={2} color='#ffffff' position={[0, -4, 4]} scale={4} />
       </Environment>
-      <Dust count={mobile ? 260 : 600} reduced={reduced} pr={dpr} />
+      <Dust count={mobile || low ? 160 : 420} reduced={reduced} pr={dpr} />
       <DepthShapes reduced={reduced} geos={geos} />
-      <Blob reduced={reduced} />
-      <Floaters reduced={reduced} mobile={mobile} geos={geos} />
+      <Blob reduced={reduced} low={low} />
     </Canvas>
   );
 };

@@ -13,7 +13,7 @@ const Row = ({ hidden }) => (
 );
 
 const Marquee = () => (
-  <div className='relative z-10 border-y border-white/10 bg-white/[0.02] py-6 backdrop-blur-sm' aria-label='Technologies I use'>
+  <div className='relative z-10 border-y border-white/10 bg-white/[0.02] py-6' aria-label='Technologies I use'>
     <div className='marquee-mask flex overflow-hidden'>
       <div className='marquee-track flex'>
         <Row />

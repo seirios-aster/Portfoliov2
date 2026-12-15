@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-// Tiny shared store for Bu: whether the chat is open, a question waiting to be
-// asked, and which tour stop is showing (-1 = no tour).
-let state = { chatOpen: false, pending: null, tour: -1 };
+// Tiny shared store for Bu: whether the chat is open and a question waiting to be asked.
+let state = { chatOpen: false, pending: null };
 const listeners = new Set();
 
 const set = (patch) => {
@@ -17,7 +16,7 @@ const subscribe = (l) => {
 export const useBu = (select) => useSyncExternalStore(subscribe, () => select(state), () => select(state));
 
 export const openChat = (question) =>
-  set({ chatOpen: true, tour: -1, pending: question ? { q: question, id: Date.now() } : state.pending });
+  set({ chatOpen: true, pending: question ? { q: question, id: Date.now() } : state.pending });
 export const closeChat = () => set({ chatOpen: false });
 export const takePending = () => {
   const p = state.pending;
@@ -25,6 +24,3 @@ export const takePending = () => {
   return p;
 };
 
-export const startTour = () => set({ tour: 0, chatOpen: false });
-export const setTourStep = (i) => set({ tour: i });
-export const endTour = () => set({ tour: -1 });

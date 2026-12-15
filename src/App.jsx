@@ -1,12 +1,9 @@
 import { MotionConfig } from "framer-motion";
-import Lenis from "lenis";
 import { useEffect } from "react";
 
 import About from "./components/About";
 import Background from "./components/Background";
 import BuChat from "./components/bu/BuChat";
-import BuGreeter from "./components/bu/BuGreeter";
-import BuTour from "./components/bu/BuTour";
 import Contact from "./components/Contact";
 import Experience from "./components/Experience";
 import Footer from "./components/Footer";
@@ -15,25 +12,14 @@ import Marquee from "./components/Marquee";
 import Nav from "./components/Nav";
 import Projects from "./components/Projects";
 import Skills from "./components/Skills";
-import { pointer, prefersReducedMotion, scrollToId, setLenis, updateScrollState } from "./lib/scroll";
+import { pointer, scrollToId, updateScrollState } from "./lib/scroll";
 
 // Old multi-page URLs (/about, /projects, /contact) now land on their section.
 const LEGACY_ROUTES = { "/about": "about", "/projects": "projects", "/contact": "contact" };
 
-const useSmoothScroll = () => {
+const usePageScroll = () => {
   useEffect(() => {
-    let lenis = null;
-    let raf = 0;
-    if (!prefersReducedMotion()) {
-      lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
-      setLenis(lenis);
-      lenis.on("scroll", updateScrollState);
-      const loop = (t) => {
-        lenis.raf(t);
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
-    }
+    // Native scrolling: the smooth-scroll library added a lag behind the finger and wheel.
     window.addEventListener("scroll", updateScrollState, { passive: true });
     window.addEventListener("resize", updateScrollState);
     updateScrollState();
@@ -52,14 +38,10 @@ const useSmoothScroll = () => {
     const legacy = LEGACY_ROUTES[window.location.pathname.replace(/\/$/, "")];
     if (legacy || window.location.hash) history.replaceState(null, "", "/");
     window.scrollTo(0, 0);
-    lenis?.scrollTo(0, { immediate: true });
     const t = legacy ? setTimeout(() => scrollToId(legacy), 350) : 0;
 
     return () => {
       clearTimeout(t);
-      cancelAnimationFrame(raf);
-      lenis?.destroy();
-      setLenis(null);
       window.removeEventListener("scroll", updateScrollState);
       window.removeEventListener("resize", updateScrollState);
       window.removeEventListener("pointermove", onPointer);
@@ -68,7 +50,7 @@ const useSmoothScroll = () => {
 };
 
 const App = () => {
-  useSmoothScroll();
+  usePageScroll();
   return (
     <MotionConfig reducedMotion='user'>
       <a href='#projects' className='skip-link'>
@@ -86,8 +68,6 @@ const App = () => {
         <Contact />
       </main>
       <Footer />
-      <BuGreeter />
-      <BuTour />
       <BuChat />
     </MotionConfig>
   );

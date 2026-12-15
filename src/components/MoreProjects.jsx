@@ -71,7 +71,7 @@ const MoreProjects = ({ open, projects, onClose, returnFocusRef }) => {
           exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0.15 : 0.25 }}
         >
-          <div className='absolute inset-0 bg-ink/80 backdrop-blur-sm' onClick={onClose} aria-hidden='true' />
+          <div className='absolute inset-0 bg-ink/90' onClick={onClose} aria-hidden='true' />
           <motion.div
             ref={dialogRef}
             role='dialog'
@@ -96,7 +96,7 @@ const MoreProjects = ({ open, projects, onClose, returnFocusRef }) => {
                 </svg>
               </button>
             </div>
-            <ul className='grid gap-5 overflow-y-auto overscroll-contain p-6 sm:grid-cols-2 sm:p-8' data-lenis-prevent=''>
+            <ul className='grid gap-5 overflow-y-auto overscroll-contain p-6 sm:grid-cols-2 sm:p-8'>
               {projects.map((p) => (
                 <li key={p.name} className='card flex flex-col !p-0'>
                   <div className='aspect-[16/7] overflow-hidden rounded-t-[1.4rem]'>

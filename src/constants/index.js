@@ -233,7 +233,7 @@ export const projects = [
     name: "This portfolio",
     kicker: "Scroll-driven 3D site",
     description:
-      "A React site with a persistent three.js scene that reacts to scrolling and the mouse, smooth scrolling and motion-driven sections.",
+      "A React site with a persistent three.js scene that reacts to scrolling and the mouse, motion-driven sections and a light build that stays smooth on phones.",
     tags: ["React", "three.js", "Framer Motion"],
     accent: ["#22d3ee", "#a78bfa"],
     monogram: "RP",
