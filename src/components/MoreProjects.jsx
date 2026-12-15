@@ -71,7 +71,7 @@ const MoreProjects = ({ open, projects, onClose, returnFocusRef }) => {
           exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0.15 : 0.25 }}
         >
-          <div className='absolute inset-0 bg-ink/80 backdrop-blur-sm' onClick={onClose} aria-hidden='true' />
+          <div className='absolute inset-0 bg-ink/90' onClick={onClose} aria-hidden='true' />
           <motion.div
             ref={dialogRef}
             role='dialog'

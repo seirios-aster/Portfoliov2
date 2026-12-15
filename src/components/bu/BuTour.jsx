@@ -56,7 +56,7 @@ const BuTour = () => {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 30, scale: 0.95 }}
           transition={{ type: "spring", stiffness: 300, damping: 28 }}
-          className='fixed bottom-4 left-4 z-50 w-[min(380px,calc(100vw-2rem))] rounded-[26px] border border-white/15 bg-[#10131c]/95 p-4 shadow-[0_30px_80px_-20px_#000] backdrop-blur-xl'
+          className='fixed bottom-4 left-4 z-50 w-[min(380px,calc(100vw-2rem))] rounded-[26px] border border-white/15 bg-[#10131c]/95 p-4 shadow-[0_30px_80px_-20px_#000]'
         >
           <div className='flex items-start gap-3'>
             <BuRig ref={bu} decorative className='-mb-2 -ml-1 w-20 shrink-0' />

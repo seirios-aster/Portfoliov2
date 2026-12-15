@@ -255,14 +255,6 @@ const BuChat = () => {
               Ask Bu
               <span className='h-2 w-2 rounded-full bg-violet-300' aria-hidden='true' />
             </button>
-            <svg className='bu-lens-defs' aria-hidden='true' focusable='false'>
-              <filter id='bu-lens' x='-30%' y='-120%' width='160%' height='340%'>
-                <feTurbulence type='fractalNoise' baseFrequency='0.012 0.06' numOctaves='2' seed='7'>
-                  <animate attributeName='baseFrequency' dur='14s' values='0.012 0.06;0.016 0.08;0.012 0.06' repeatCount='indefinite' />
-                </feTurbulence>
-                <feDisplacementMap in='SourceGraphic' scale='9' xChannelSelector='R' yChannelSelector='G' />
-              </filter>
-            </svg>
           </motion.div>
         )}
       </AnimatePresence>

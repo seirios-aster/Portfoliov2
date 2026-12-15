@@ -25,8 +25,10 @@ export const attachInput = (world, { mobile = false } = {}) => {
   let hold = null;
   let docRects = [];
   let lastScroll = window.scrollY;
-  let horizonEls = [];
-  let horizonAt = -1e9;
+  let horizonRects = [];
+  let pulling = null;
+  let measureQueued = 0;
+  let lookedAt = 0;
   let cursor = "";
   const fixedCache = new WeakMap();
   const range = document.createRange();
@@ -44,8 +46,11 @@ export const attachInput = (world, { mobile = false } = {}) => {
     return fixed;
   };
 
-  // Measured in page coordinates now and then, so each frame only subtracts the scroll.
+  // Measured in page coordinates only when the layout changes (resize, content
+  // growing), never every frame, so each frame only subtracts the scroll and the
+  // browser never has to stop and lay out the page mid-animation.
   const measure = () => {
+    measureQueued = 0;
     const sy = window.scrollY;
     const out = [];
     document.querySelectorAll(mobile ? COLLIDE_MOBILE : COLLIDE_DESKTOP).forEach((el) => {
@@ -62,6 +67,17 @@ export const attachInput = (world, { mobile = false } = {}) => {
       out.push({ x: r.left, y: fixed ? r.top : r.top + sy, w: r.width, h: r.height, fixed });
     });
     docRects = out;
+    // The Ask Bu button is fixed in the corner, so its box only changes with the layout.
+    horizonRects = [];
+    document.querySelectorAll("[data-horizon]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width >= 8) horizonRects.push({ el, x: r.left, y: r.top, w: r.width, h: r.height });
+    });
+  };
+  // Batch bursts of layout changes into one measurement on an idle moment.
+  const queueMeasure = () => {
+    if (measureQueued) return;
+    measureQueued = (window.requestIdleCallback || ((f) => setTimeout(f, 120)))(measure, { timeout: 500 });
   };
 
   const setCursor = (c) => {
@@ -139,21 +155,6 @@ export const attachInput = (world, { mobile = false } = {}) => {
     setCursor("grab");
   };
 
-  const onTouchStart = (e) => {
-    if (e.touches.length !== 1) return;
-    const t = e.touches[0];
-    move(t.clientX, t.clientY, true);
-    const i = pickBody(world, t.clientX, t.clientY, 8);
-    if (i < 0 || !canGrab(e.target)) return;
-    e.preventDefault(); // this finger is holding an object, not scrolling the page
-    grab(i, t.clientX, t.clientY);
-  };
-  const onTouchMove = (e) => {
-    const t = e.touches[0];
-    if (!t) return;
-    move(t.clientX, t.clientY, true);
-    if (hold && e.cancelable) e.preventDefault();
-  };
   const onTouchEnd = () => {
     release();
     setCursor("");
@@ -165,20 +166,35 @@ export const attachInput = (world, { mobile = false } = {}) => {
     ptr.active = false;
   };
 
+  // On touch screens a finger only nudges objects; it never picks one up. Grabbing
+  // needed a touch listener that could cancel scrolling, and that made the phone
+  // wait on the page before every scroll, which felt laggy. These listeners are
+  // passive, so scrolling never waits.
+  const touchOnly = mobile || window.matchMedia("(hover: none)").matches;
+  const onTouchNudge = (e) => {
+    const t = e.touches[0];
+    if (t) move(t.clientX, t.clientY, true);
+  };
+
   measure();
-  const ro = new ResizeObserver(measure);
+  // Headings and cards slide into place as they appear; measure again once they've settled.
+  const settle = [setTimeout(queueMeasure, 1500), setTimeout(queueMeasure, 4000)];
+  const ro = new ResizeObserver(queueMeasure);
   ro.observe(document.body);
-  const timer = setInterval(measure, 1200);
-  window.addEventListener("resize", measure);
-  window.addEventListener("pointermove", onPointerMove, { passive: true });
+  if (document.fonts?.ready) document.fonts.ready.then(queueMeasure);
+  window.addEventListener("resize", queueMeasure);
   window.addEventListener("pointerout", onPointerOut, { passive: true });
-  window.addEventListener("mousedown", onMouseDown);
-  window.addEventListener("mouseup", onMouseUp);
-  window.addEventListener("touchstart", onTouchStart, { passive: false });
-  window.addEventListener("touchmove", onTouchMove, { passive: false });
-  window.addEventListener("touchend", onTouchEnd, { passive: true });
-  window.addEventListener("touchcancel", onTouchEnd, { passive: true });
   window.addEventListener("blur", onBlur);
+  if (touchOnly) {
+    window.addEventListener("touchstart", onTouchNudge, { passive: true });
+    window.addEventListener("touchmove", onTouchNudge, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
+  } else {
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mouseup", onMouseUp);
+  }
 
   // Called once per frame: what the physics should see right now.
   const frame = (dt) => {
@@ -192,22 +208,23 @@ export const attachInput = (world, { mobile = false } = {}) => {
       if (y > H + 200 || y + r.h < -200) continue;
       rects.push({ x: r.x, y, w: r.w, h: r.h, vx: 0, vy: r.fixed ? 0 : -vScroll });
     }
-    // The Ask Bu button's event horizon (fixed, so no scroll shift). Looked up
-    // now and then, read every frame because it fades in and out.
+    // The Ask Bu button's event horizon (fixed, so no scroll shift), from the cached box.
     const horizons = [];
-    const now = performance.now();
-    if (now - horizonAt > 500) {
-      horizonEls = Array.from(document.querySelectorAll("[data-horizon]"));
-      horizonAt = now;
+    const pull = world.bodies.some((b) => b.soft > 0.35);
+    // The button is gone while the chat is open; look for it again now and then.
+    if (!horizonRects.length && performance.now() - lookedAt > 1000) {
+      lookedAt = performance.now();
+      queueMeasure();
     }
-    const pulling = world.bodies.some((b) => b.soft > 0.35);
-    for (const el of horizonEls) {
-      if (!el.isConnected) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 8) continue;
-      horizons.push({ x: r.left, y: r.top, w: r.width, h: r.height });
-      if (el.classList.contains("is-pulling") !== pulling) el.classList.toggle("is-pulling", pulling);
+    for (const h of horizonRects) {
+      if (!h.el.isConnected) {
+        queueMeasure();
+        continue;
+      }
+      horizons.push(h);
+      if (pull !== pulling) h.el.classList.toggle("is-pulling", pull);
     }
+    pulling = pull;
     if (performance.now() - ptr.t > 90) {
       ptr.vx *= 0.6;
       ptr.vy *= 0.6;
@@ -223,14 +240,15 @@ export const attachInput = (world, { mobile = false } = {}) => {
   const destroy = () => {
     if (hold) release();
     ro.disconnect();
-    clearInterval(timer);
-    window.removeEventListener("resize", measure);
+    settle.forEach(clearTimeout);
+    if (measureQueued) (window.cancelIdleCallback || clearTimeout)(measureQueued);
+    window.removeEventListener("resize", queueMeasure);
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerout", onPointerOut);
     window.removeEventListener("mousedown", onMouseDown);
     window.removeEventListener("mouseup", onMouseUp);
-    window.removeEventListener("touchstart", onTouchStart);
-    window.removeEventListener("touchmove", onTouchMove);
+    window.removeEventListener("touchstart", onTouchNudge);
+    window.removeEventListener("touchmove", onTouchNudge);
     window.removeEventListener("touchend", onTouchEnd);
     window.removeEventListener("touchcancel", onTouchEnd);
     window.removeEventListener("blur", onBlur);

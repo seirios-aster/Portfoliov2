@@ -34,7 +34,8 @@ const useSmoothScroll = () => {
       };
       raf = requestAnimationFrame(loop);
     }
-    window.addEventListener("scroll", updateScrollState, { passive: true });
+    // With smooth scrolling on, Lenis already reports every scroll; listening to both did the work twice.
+    if (!lenis) window.addEventListener("scroll", updateScrollState, { passive: true });
     window.addEventListener("resize", updateScrollState);
     updateScrollState();
 

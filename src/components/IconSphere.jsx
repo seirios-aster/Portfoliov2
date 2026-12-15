@@ -41,7 +41,6 @@ const IconSphere = ({ items }) => {
         node.style.transform = `translate3d(${x * radius}px, ${y * radius}px, 0) scale(${0.5 + depth * 0.55})`;
         node.style.opacity = String(0.25 + depth * 0.75);
         node.style.zIndex = String(Math.round(depth * 100));
-        node.style.filter = depth < 0.35 ? `blur(${(0.35 - depth) * 4}px)` : "none";
       }
     };
 

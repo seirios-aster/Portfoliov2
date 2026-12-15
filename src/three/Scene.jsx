@@ -54,7 +54,7 @@ const sample = (mobile) => {
 };
 
 // The big iridescent blob that travels between sections, with a soft glow behind it.
-const Blob = ({ reduced }) => {
+const Blob = ({ reduced, low }) => {
   const group = useRef();
   const mesh = useRef();
   const mat = useRef();
@@ -94,7 +94,7 @@ const Blob = ({ reduced }) => {
       </mesh>
       <group ref={group} scale={unit}>
         <mesh ref={mesh}>
-          <icosahedronGeometry args={[1, mobile ? 28 : 56]} />
+          <icosahedronGeometry args={[1, mobile || low ? 14 : 28]} />
           <MeshDistortMaterial
             ref={mat}
             color={KEYS[0].color}
@@ -102,9 +102,9 @@ const Blob = ({ reduced }) => {
             distort={0.34}
             roughness={0.08}
             metalness={0.2}
-            clearcoat={1}
+            clearcoat={low ? 0 : 1}
             clearcoatRoughness={0.08}
-            iridescence={1}
+            iridescence={low ? 0 : 1}
             iridescenceIOR={1.35}
             iridescenceThicknessRange={[120, 620]}
             envMapIntensity={1.45}
@@ -129,14 +129,14 @@ const FLOATERS = [
   { shape: "torus", r: 30, hx: 0.82, hy: 0.42, colors: [C.violet, C.cyan, C.pink] },
 ];
 
-const floaterDefs = (mobile, width) => {
+const floaterDefs = (mobile, low, width) => {
   const scale = mobile ? 0.62 : THREE.MathUtils.clamp(width / 1440, 0.8, 1.15);
-  return FLOATERS.slice(0, mobile ? 5 : FLOATERS.length).map((d, i) => ({ ...d, r: Math.round(d.r * scale), seed: i * 0.37 }));
+  return FLOATERS.slice(0, mobile || low ? 5 : FLOATERS.length).map((d, i) => ({ ...d, r: Math.round(d.r * scale), seed: i * 0.37 }));
 };
 
-const Floaters = ({ reduced, mobile, geos }) => {
+const Floaters = ({ reduced, mobile, low, geos }) => {
   const { size, viewport } = useThree();
-  const defs = useMemo(() => floaterDefs(mobile, size.width), [mobile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const defs = useMemo(() => floaterDefs(mobile, low, size.width), [mobile, low]); // eslint-disable-line react-hooks/exhaustive-deps
   const world = useMemo(() => createWorld(defs, size.width, size.height), [defs]); // eslint-disable-line react-hooks/exhaustive-deps
   const mats = useMemo(() => defs.map((d) => [makeGlass(d.colors, true), makeGlass(d.colors)]), [defs]);
   const outer = useRef([]);
@@ -278,37 +278,69 @@ const Dust = ({ count, reduced, pr }) => {
   return <points ref={ref} geometry={geo} material={mat} />;
 };
 
+// Draws at most 60 frames a second, even on 90 and 120 Hz screens (twice the work
+// for a background nobody can tell apart), and nothing at all while the tab is hidden.
+const FrameCap = ({ fps = 60 }) => {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    const step = 1000 / fps - 1;
+    const loop = (t) => {
+      raf = requestAnimationFrame(loop);
+      if (document.hidden || t - last < step) return;
+      last = t;
+      invalidate();
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [invalidate, fps]);
+  return null;
+};
+
+// Phones and lower-powered laptops get a lighter scene: fewer, simpler shapes and
+// a lower drawing resolution.
+const isLowPower = () => {
+  if (typeof navigator === "undefined") return false;
+  const cores = navigator.hardwareConcurrency || 8;
+  const memory = navigator.deviceMemory || 8;
+  return cores <= 4 || memory <= 4 || !!navigator.connection?.saveData;
+};
+
 const Scene = ({ onReady }) => {
   const reduced = prefersReducedMotion();
   const [mobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
-  const maxDpr = mobile ? 1.5 : 1.75;
+  const [low] = useState(isLowPower);
+  const maxDpr = mobile || low ? 1 : 1.5;
   const [dpr, setDpr] = useState(() => Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, maxDpr));
-  const geos = useMemo(() => makeGeometries(mobile), [mobile]);
+  const geos = useMemo(() => makeGeometries(mobile || low), [mobile, low]);
 
   useEffect(() => () => Object.values(geos).forEach((g) => g.dispose()), [geos]);
 
   return (
     <Canvas
       dpr={dpr}
+      frameloop='demand'
       camera={{ position: [0, 0, 6], fov: 45 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: !(mobile || low), alpha: true, powerPreference: "high-performance" }}
       onCreated={() => onReady?.()}
     >
+      <FrameCap />
       {/* Drop the resolution on slower devices so it stays smooth. */}
-      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(Math.min(window.devicePixelRatio || 1, maxDpr))} flipflops={3} onFallback={() => setDpr(1)} />
+      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(0.75, Math.min(d, 1) - 0.25))} onIncline={() => setDpr(Math.min(window.devicePixelRatio || 1, maxDpr))} flipflops={3} onFallback={() => setDpr(0.75)} />
       <ambientLight intensity={0.35} />
       <directionalLight position={[3, 4, 5]} intensity={1.2} />
       {/* Procedural studio lighting: no HDR download needed. */}
-      <Environment resolution={256} frames={1}>
+      <Environment resolution={mobile || low ? 128 : 256} frames={1}>
         <Lightformer form='ring' intensity={4} color={C.violet} position={[0, 3, -6]} scale={6} />
         <Lightformer form='rect' intensity={3} color={C.sky} position={[-6, 0, 2]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
         <Lightformer form='rect' intensity={3} color={C.pink} position={[6, -1, 2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
         <Lightformer form='circle' intensity={2} color='#ffffff' position={[0, -4, 4]} scale={4} />
       </Environment>
-      <Dust count={mobile ? 260 : 600} reduced={reduced} pr={dpr} />
+      <Dust count={mobile || low ? 160 : 420} reduced={reduced} pr={dpr} />
       <DepthShapes reduced={reduced} geos={geos} />
-      <Blob reduced={reduced} />
-      <Floaters reduced={reduced} mobile={mobile} geos={geos} />
+      <Blob reduced={reduced} low={low} />
+      <Floaters reduced={reduced} mobile={mobile} low={low} geos={geos} />
     </Canvas>
   );
 };

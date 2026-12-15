@@ -26,12 +26,17 @@ html.lenis, html.lenis body { height: auto; }
     background-clip: text;
     color: transparent;
   }
+  /* No backdrop blur on these: it had to re-blur the moving 3D scene behind every
+     card on every frame, which was the main cause of the lag. A tinted fill keeps
+     the frosted look. */
   .glass {
-    @apply border border-white/10 bg-white/[0.06] backdrop-blur-xl;
+    @apply border border-white/10;
+    background: linear-gradient(rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.04)), rgba(11, 13, 24, 0.62);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
   .card {
-    @apply relative rounded-3xl border border-white/10 bg-white/[0.045] p-6 backdrop-blur-xl;
+    @apply relative rounded-3xl border border-white/10 p-6;
+    background: linear-gradient(rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.03)), rgba(11, 13, 24, 0.66);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 60px -30px rgba(0, 0, 0, 0.8);
   }
   .chip { @apply rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-medium text-white/75; }
@@ -41,7 +46,7 @@ html.lenis, html.lenis body { height: auto; }
     box-shadow: 0 10px 40px -10px rgba(167, 139, 250, 0.7);
   }
   .btn-ghost {
-    @apply inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3 font-medium text-white backdrop-blur-md transition duration-300 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/10;
+    @apply inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0d1020]/60 px-5 py-3 font-medium text-white transition duration-300 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/10;
   }
   .icon-btn { @apply grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-white/80 transition hover:border-white/40 hover:text-white; }
   .label { @apply mb-2 block text-sm font-medium text-white/70; }
@@ -60,14 +65,13 @@ html.lenis, html.lenis body { height: auto; }
     #07080f;
 }
 .bg-noise {
-  opacity: 0.07;
-  mix-blend-mode: overlay;
+  opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .bg-vignette { background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.55)); }
 
 /* Soft drifting colour glows behind the 3D scene (no blur filter, so they stay cheap). */
-.bg-orb { position: absolute; border-radius: 9999px; mix-blend-mode: screen; will-change: transform; }
+.bg-orb { position: absolute; border-radius: 9999px; will-change: transform; }
 .bg-orb > span { position: absolute; inset: 0; border-radius: inherit; animation: orb-drift 34s ease-in-out infinite alternate; }
 .bg-orb-1 { width: 58vmax; height: 58vmax; left: -18vmax; top: -12vmax; }
 .bg-orb-1 > span { background: radial-gradient(closest-side, rgba(103, 232, 249, 0.2), rgba(103, 232, 249, 0.07) 45%, transparent); }
@@ -200,17 +204,20 @@ html.lenis, html.lenis body { height: auto; }
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   animation: bh-spin 9s linear infinite;
 }
-/* The light bending around the edge: a blurred copy, warped by the lens filter. */
+/* The soft glow around the edge. It used to be re-warped and re-blurred on every
+   frame; now it's blurred once and only its brightness breathes, which the
+   browser can do without repainting. */
 .bu-horizon::after {
   content: "";
   position: absolute;
   inset: -6px -5px;
   z-index: -1;
   border-radius: inherit;
-  background: var(--bh-ring);
-  filter: url(#bu-lens) blur(10px);
-  opacity: 0.6;
-  animation: bh-spin 9s linear infinite;
+  background: conic-gradient(from 200deg, rgba(103, 232, 249, 0.9), rgba(167, 139, 250, 0.85), rgba(244, 114, 182, 0.7), rgba(34, 211, 238, 0.6), rgba(103, 232, 249, 0.9));
+  filter: blur(10px);
+  opacity: 0.55;
+  will-change: opacity;
+  animation: bh-breathe 4.8s ease-in-out infinite;
   transition: opacity 0.6s ease;
 }
 /* Dark ripples, like space folding in around the horizon. */
@@ -222,24 +229,24 @@ html.lenis, html.lenis body { height: auto; }
   pointer-events: none;
   box-shadow: 0 0 0 1px rgba(7, 8, 15, 0.85), 0 0 12px 4px rgba(7, 8, 15, 0.75), inset 0 0 0 1px rgba(167, 139, 250, 0.14);
   opacity: 0;
+  will-change: transform, opacity;
   animation: bh-ripple 4.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
 .bu-ripple-2 { animation-delay: 2.4s; }
-.bu-lens-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 @keyframes bh-spin { to { --bh-a: 360deg; } }
+@keyframes bh-breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.7; } }
 @keyframes bh-ripple {
   0% { transform: scale(1, 1); opacity: 0; }
   18% { opacity: 0.9; }
   100% { transform: scale(1.12, 1.6); opacity: 0; }
 }
 /* An object being pulled in: the horizon flares a little. */
-.bu-horizon.is-pulling::after { opacity: 0.95; }
+.bu-horizon.is-pulling::after { animation: none; opacity: 0.95; }
 /* Keyboard focus: the rim steadies and brightens so the focus stays easy to see. */
 .bu-horizon:has(:focus-visible)::before { animation-duration: 24s; filter: brightness(1.4); }
 @media (prefers-reduced-motion: reduce) {
   .bu-horizon::before,
   .bu-horizon::after { animation: none; }
-  .bu-horizon::after { filter: blur(10px); }
   .bu-ripple { animation: none; opacity: 0.55; transform: scale(1.04, 1.25); }
   .bu-ripple-2 { opacity: 0; }
 }
